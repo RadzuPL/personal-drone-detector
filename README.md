@@ -25,8 +25,8 @@ Firmware rekwizytu w klimacie cyberpunk: ręczny **detektor dronów** od fikcyjn
 
 ```
 main/                  app_main: NVS, BSP, UI, task zasilania
-  hal_esp.c            implementacja hal.h na płytce (podświetlenie, bateria, NVS)
 components/
+  hal_esp/             implementacja hal.h na płytce (podświetlenie, bateria, NVS)
   ws_bsp/              BSP płytki: piny, LCD+dotyk+LVGL port, podświetlenie, bateria, latch zasilania
     vendor/            sterowniki z demo Waveshare (bez zmian) + shim
   ui/                  CAŁE UI, niezależne od sprzętu (kompiluje się też na PC)

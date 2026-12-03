@@ -8,7 +8,8 @@ if(ESP_PLATFORM)
     idf_component_register(SRCS ${UI_SRCS}
                            INCLUDE_DIRS "include"
                            PRIV_INCLUDE_DIRS "src"
-                           REQUIRES lvgl)
+                           REQUIRES lvgl
+                           PRIV_REQUIRES hal_esp)   # implementation of hal.h
     target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Wno-unused-parameter -Werror)
 else()
     add_library(ui STATIC ${UI_SRCS})
