@@ -1,6 +1,8 @@
 # Platform-agnostic UI. Builds as an ESP-IDF component and, without IDF,
 # as a plain static library for the desktop simulator in /sim.
-file(GLOB_RECURSE UI_SRCS CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/src/*.c")
+# (no CONFIGURE_DEPENDS: IDF evaluates this file in CMake script mode too;
+#  re-run cmake after adding a source file)
+file(GLOB_RECURSE UI_SRCS "${CMAKE_CURRENT_LIST_DIR}/src/*.c")
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${UI_SRCS}
