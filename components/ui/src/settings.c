@@ -1,0 +1,60 @@
+#include "ui_internal.h"
+#include "hal.h"
+
+static uint8_t s_bright = 70;
+
+static const char *const s_net_names[NET_MODE_COUNT] = { "OFF", "CLIENT", "HOTSPOT" };
+
+const char *settings_net_name(net_mode_t m)
+{
+    return (unsigned)m < NET_MODE_COUNT ? s_net_names[m] : "?";
+}
+
+void settings_load(void)
+{
+    uint8_t v;
+    int theme = 0;
+    if (hal_cfg_get_u8("theme", &v)) theme = v;
+    if (hal_cfg_get_u8("bright", &v) && v >= 5 && v <= 100) s_bright = v;
+    g_state.demo_mode = hal_cfg_get_u8("demo", &v) ? v : true;   /* prop: demo on by default */
+    g_state.rid_scan  = hal_cfg_get_u8("rid", &v) ? v : true;
+    g_state.net_mode  = hal_cfg_get_u8("net", &v) && v < NET_MODE_COUNT ? (net_mode_t)v : NET_OFF;
+    ui_theme_apply(theme);
+}
+
+void settings_set_theme(int index)
+{
+    ui_theme_apply(index);
+    hal_cfg_set_u8("theme", (uint8_t)ui_theme_index());
+}
+
+void settings_set_brightness(uint8_t p)
+{
+    if (p < 5) p = 5;
+    if (p > 100) p = 100;
+    s_bright = p;
+    hal_backlight_set(p);
+    hal_cfg_set_u8("bright", p);
+}
+
+uint8_t settings_brightness(void) { return s_bright; }
+
+void settings_set_demo(bool on)
+{
+    g_state.demo_mode = on;
+    hal_cfg_set_u8("demo", on);
+}
+
+void settings_set_rid(bool on)
+{
+    g_state.rid_scan = on;
+    hal_cfg_set_u8("rid", on);
+}
+
+void settings_set_net(net_mode_t m)
+{
+    /* Stage 6 wires this to esp_wifi (STA / SoftAP + web config). */
+    g_state.net_mode = m;
+    g_state.net_connected = false;
+    hal_cfg_set_u8("net", (uint8_t)m);
+}

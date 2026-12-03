@@ -1,0 +1,135 @@
+#include <stdio.h>
+#include "../ui_internal.h"
+
+static const char *const pages[] = { "DISPLAY", "RADIO", "ABOUT" };
+
+/* ---- DISPLAY: brightness + theme -------------------------------------- */
+static lv_obj_t *s_theme_btns[8];
+
+static void bright_cb(lv_event_t *e)
+{
+    settings_set_brightness((uint8_t)lv_slider_get_value(lv_event_get_target(e)));
+}
+
+static void theme_cb(lv_event_t *e)
+{
+    int idx = (int)(intptr_t)lv_event_get_user_data(e);
+    settings_set_theme(idx);
+    for (int i = 0; i < ui_theme_count() && i < 8; i++) {
+        if (i == idx) lv_obj_add_state(s_theme_btns[i], LV_STATE_CHECKED);
+        else lv_obj_clear_state(s_theme_btns[i], LV_STATE_CHECKED);
+    }
+}
+
+static void build_display(lv_obj_t *p)
+{
+    ui_header(p, "BRIGHTNESS");
+    lv_obj_t *s = lv_slider_create(p);
+    lv_obj_set_size(s, LV_PCT(90), 8);
+    lv_slider_set_range(s, 5, 100);
+    lv_slider_set_value(s, settings_brightness(), LV_ANIM_OFF);
+    lv_obj_add_event_cb(s, bright_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_set_ext_click_area(s, 12);
+
+    ui_header(p, "COLOUR SCHEME");
+    for (int i = 0; i < ui_theme_count() && i < 8; i++) {
+        const ui_palette_t *pal = ui_pal_at(i);
+        lv_obj_t *b = ui_btn(p, NULL, theme_cb, (void *)(intptr_t)i);
+        lv_obj_set_size(b, LV_PCT(100), 26);
+        s_theme_btns[i] = b;
+        if (i == ui_theme_index()) lv_obj_add_state(b, LV_STATE_CHECKED);
+        lv_obj_t *l = lv_label_create(b);
+        lv_label_set_text(l, pal->name);
+        lv_obj_align(l, LV_ALIGN_LEFT_MID, 4, 0);
+        /* swatches show the palette itself, so they are the one place
+         * where colours are set locally on purpose */
+        for (int k = 0; k < 2; k++) {
+            lv_obj_t *sw = ui_box(b);
+            lv_obj_set_size(sw, 14, 14);
+            lv_obj_set_style_bg_opa(sw, LV_OPA_COVER, 0);
+            lv_obj_set_style_bg_color(sw, k ? pal->secondary : pal->primary, 0);
+            lv_obj_set_style_border_width(sw, 1, 0);
+            lv_obj_set_style_border_color(sw, pal->bg, 0);
+            lv_obj_align(sw, LV_ALIGN_RIGHT_MID, k ? -4 : -22, 0);
+        }
+    }
+}
+
+/* ---- RADIO ------------------------------------------------------------ */
+static lv_obj_t *s_rid, *s_demo, *s_net[NET_MODE_COUNT];
+
+static void radio_sync(void)
+{
+    if (g_state.rid_scan) lv_obj_add_state(s_rid, LV_STATE_CHECKED); else lv_obj_clear_state(s_rid, LV_STATE_CHECKED);
+    if (g_state.demo_mode) lv_obj_add_state(s_demo, LV_STATE_CHECKED); else lv_obj_clear_state(s_demo, LV_STATE_CHECKED);
+    for (int i = 0; i < NET_MODE_COUNT; i++) {
+        if (i == (int)g_state.net_mode) lv_obj_add_state(s_net[i], LV_STATE_CHECKED);
+        else lv_obj_clear_state(s_net[i], LV_STATE_CHECKED);
+    }
+}
+
+static void rid_cb(lv_event_t *e) { settings_set_rid(!g_state.rid_scan); radio_sync(); }
+static void demo_cb(lv_event_t *e) { settings_set_demo(!g_state.demo_mode); radio_sync(); }
+static void net_cb(lv_event_t *e)
+{
+    settings_set_net((net_mode_t)(intptr_t)lv_event_get_user_data(e));
+    radio_sync();
+}
+
+static void build_radio(lv_obj_t *p)
+{
+    ui_header(p, "DRONE RECEIVER");
+    s_rid = ui_btn(p, "REMOTE-ID RX (WIFI+BLE)", rid_cb, NULL);
+    lv_obj_set_size(s_rid, LV_PCT(100), 28);
+    s_demo = ui_btn(p, "DEMO TARGETS (LARP)", demo_cb, NULL);
+    lv_obj_set_size(s_demo, LV_PCT(100), 28);
+
+    ui_header(p, "NETWORK");
+    lv_obj_t *row = ui_box(p);
+    lv_obj_set_size(row, LV_PCT(100), 28);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    for (int i = 0; i < NET_MODE_COUNT; i++) {
+        s_net[i] = ui_btn(row, settings_net_name((net_mode_t)i), net_cb, (void *)(intptr_t)i);
+        lv_obj_set_size(s_net[i], 70, 26);
+    }
+    lv_obj_t *n = ui_label(p, &ui_st_dim, "WiFi client/hotspot + web config arrive in stage 6. "
+                                          "Remote ID receive and WiFi STA share one radio.");
+    lv_obj_set_width(n, LV_PCT(100));
+    lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(n, UI_FONT_SMALL, 0);
+    radio_sync();
+}
+
+/* ---- ABOUT ------------------------------------------------------------ */
+static void build_about(lv_obj_t *p)
+{
+    lv_obj_set_flex_align(p, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    brand_wordmark_create(p);
+    ui_label(p, &ui_st_mono_sec, BRAND_PRODUCT);
+    lv_obj_t *info = ui_label(p, &ui_st_mono, NULL);
+    lv_label_set_text_fmt(info,
+                          "FIRMWARE   %s\n"
+                          "OS         " BRAND_OS_NAME "\n"
+                          "BOARD      ESP32-S3 LCD 2.8\n"
+                          "GNSS       NEO-6M UART1\n"
+                          "THEME      %s",
+                          ui_version(), ui_theme_name(ui_theme_index()));
+    lv_obj_set_style_text_line_space(info, 3, 0);
+    ui_label(p, &ui_st_mono_dim, BRAND_COPYRIGHT);
+}
+
+static void build(lv_obj_t *p, uint8_t i)
+{
+    lv_obj_set_flex_flow(p, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_all(p, 8, 0);
+    lv_obj_set_style_pad_row(p, 6, 0);
+    lv_obj_add_flag(p, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(p, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(p, LV_SCROLLBAR_MODE_OFF);
+    if (i == 0) build_display(p);
+    else if (i == 1) build_radio(p);
+    else build_about(p);
+}
+
+const ui_app_t app_settings = { "SETUP", LV_SYMBOL_SETTINGS, pages, 3, build, NULL, NULL, NULL };

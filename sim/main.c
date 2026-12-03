@@ -1,0 +1,210 @@
+/*
+ * Headless simulator: drives the real UI with a virtual 240x320 display,
+ * writes PNG screenshots and runs scripted gesture tests.
+ * Exit code != 0 if a test fails (used in CI).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <zlib.h>
+#include "lvgl.h"
+#include "ui.h"
+#include "app_state.h"
+
+#define W 240
+#define H 320
+
+void boot_debug_freeze_at(uint32_t t_ms);
+void settings_set_theme(int index);
+bool qp_is_open(void);
+bool shell_in_app(void);
+
+static lv_color_t s_fb[W * H];
+static const char *s_out = "out";
+static int s_fail;
+static bool t_pressed;
+static int16_t t_x, t_y;
+
+static void flush_cb(lv_disp_drv_t *d, const lv_area_t *a, lv_color_t *p)
+{
+    for (int y = a->y1; y <= a->y2; y++)
+        for (int x = a->x1; x <= a->x2; x++) s_fb[y * W + x] = *p++;
+    lv_disp_flush_ready(d);
+}
+
+static void read_cb(lv_indev_drv_t *d, lv_indev_data_t *data)
+{
+    data->point.x = t_x;
+    data->point.y = t_y;
+    data->state = t_pressed ? LV_INDEV_STATE_PR : LV_INDEV_STATE_REL;
+    ui_input_feed(t_pressed, t_x, t_y);
+}
+
+static void run_ms(uint32_t ms)
+{
+    for (uint32_t t = 0; t < ms; t += 5) {
+        lv_tick_inc(5);
+        lv_timer_handler();
+    }
+}
+
+static void put32(uint8_t *p, uint32_t v) { p[0] = v >> 24; p[1] = v >> 16; p[2] = v >> 8; p[3] = v; }
+
+static void chunk(FILE *f, const char *type, const uint8_t *data, uint32_t len)
+{
+    uint8_t hdr[8];
+    put32(hdr, len);
+    memcpy(hdr + 4, type, 4);
+    fwrite(hdr, 1, 8, f);
+    if (len) fwrite(data, 1, len, f);
+    uint32_t crc = crc32(0, hdr + 4, 4);
+    if (len) crc = crc32(crc, data, len);
+    uint8_t c[4];
+    put32(c, crc);
+    fwrite(c, 1, 4, f);
+}
+
+static void shot(const char *name)
+{
+    lv_refr_now(NULL);
+    static uint8_t raw[H * (1 + W * 3)];
+    uint8_t *q = raw;
+    for (int y = 0; y < H; y++) {
+        *q++ = 0;
+        for (int x = 0; x < W; x++) {
+            lv_color_t c = s_fb[y * W + x];
+            uint32_t c32 = lv_color_to32(c);
+            *q++ = (c32 >> 16) & 0xFF;
+            *q++ = (c32 >> 8) & 0xFF;
+            *q++ = c32 & 0xFF;
+        }
+    }
+    uLongf zlen = compressBound(sizeof raw);
+    uint8_t *z = malloc(zlen);
+    compress2(z, &zlen, raw, sizeof raw, 9);
+    char path[256];
+    snprintf(path, sizeof path, "%s/%s.png", s_out, name);
+    FILE *f = fopen(path, "wb");
+    if (!f) { perror(path); exit(2); }
+    static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    fwrite(sig, 1, 8, f);
+    uint8_t ihdr[13];
+    put32(ihdr, W); put32(ihdr + 4, H);
+    ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+    chunk(f, "IHDR", ihdr, 13);
+    chunk(f, "IDAT", z, (uint32_t)zlen);
+    chunk(f, "IEND", NULL, 0);
+    fclose(f);
+    free(z);
+    printf("  shot %s\n", path);
+}
+
+/* Drag from (x0,y0) to (x1,y1) over `ms`, then release. */
+static void drag(int x0, int y0, int x1, int y1, int ms)
+{
+    t_x = x0; t_y = y0; t_pressed = true;
+    run_ms(40);
+    int steps = ms / 20;
+    for (int i = 1; i <= steps; i++) {
+        t_x = x0 + (x1 - x0) * i / steps;
+        t_y = y0 + (y1 - y0) * i / steps;
+        run_ms(20);
+    }
+    t_pressed = false;
+    run_ms(400);
+}
+
+static void tap(int x, int y)
+{
+    t_x = x; t_y = y; t_pressed = true;
+    run_ms(80);
+    t_pressed = false;
+    run_ms(300);
+}
+
+#define CHECK(cond, msg) do { if (cond) printf("  PASS %s\n", msg); \
+    else { printf("  FAIL %s\n", msg); s_fail++; } } while (0)
+
+int main(int argc, char **argv)
+{
+    if (argc > 1) s_out = argv[1];
+    lv_init();
+    static lv_disp_draw_buf_t buf;
+    static lv_color_t b1[W * 40];
+    lv_disp_draw_buf_init(&buf, b1, NULL, W * 40);
+    static lv_disp_drv_t dd;
+    lv_disp_drv_init(&dd);
+    dd.hor_res = W; dd.ver_res = H; dd.flush_cb = flush_cb; dd.draw_buf = &buf;
+    lv_disp_t *disp = lv_disp_drv_register(&dd);
+    static lv_indev_drv_t id;
+    lv_indev_drv_init(&id);
+    id.type = LV_INDEV_TYPE_POINTER; id.read_cb = read_cb;
+    lv_indev_drv_register(&id);
+
+    /* fake live data for the status bar / panel */
+    g_state.gps_sats_used = 7; g_state.gps_fix = 3; g_state.gps_hacc_m = 2.4f;
+    g_state.bat_mv = 3870; g_state.bat_pct = 72; g_state.drones_seen = 3;
+
+    ui_set_version("0.1.0-sim");
+    ui_start(disp, false);
+
+    printf("[boot]\n");
+    run_ms(900);
+    shot("01_boot_log");
+    run_ms(800);  shot("02_boot_glitch");
+    run_ms(1200); shot("03_boot_logo");
+    run_ms(1200); shot("04_home");
+
+    printf("[gestures]\n");
+    drag(120, 4, 120, 220, 300);
+    CHECK(qp_is_open(), "pull-down from top opens quick panel");
+    shot("05_quick_panel");
+    drag(120, 200, 120, 40, 200);
+    CHECK(!qp_is_open(), "drag up closes quick panel");
+
+    tap(44, 70);                  /* first launcher tile */
+    CHECK(shell_in_app(), "tap on tile opens app");
+    shot("06_app_drones_p1");
+    drag(200, 160, 40, 160, 200);
+    run_ms(300);
+    shot("07_app_drones_p2");
+    drag(40, 160, 200, 160, 200);
+    run_ms(300);
+    drag(120, 316, 120, 200, 200);
+    CHECK(!shell_in_app(), "swipe up from bottom returns home");
+
+    printf("[apps]\n");
+    for (int a = 0; a < ui_app_count(); a++) {
+        char n[32];
+        snprintf(n, sizeof n, "10_app%d", a);
+        ui_debug_open_app(a, 0);
+        run_ms(400);
+        shot(n);
+    }
+    ui_debug_open_app(ui_app_count() - 1, 2);   /* settings: about */
+    run_ms(400);
+    shot("11_settings_about");
+
+    printf("[themes]\n");
+    for (int t = 0; t < 5; t++) {
+        char n[32];
+        settings_set_theme(t);
+        ui_debug_open_app(ui_app_count() - 1, 0);
+        run_ms(400);
+        snprintf(n, sizeof n, "20_theme%d_settings", t);
+        shot(n);
+        ui_debug_open_app(-1, 0);
+        lv_obj_t *s = lv_scr_act(); (void)s;
+    }
+    settings_set_theme(1);
+    ui_debug_open_quick_panel(false);
+    drag(120, 300, 120, 100, 150);   /* go home */
+    run_ms(400);
+    shot("21_theme_hazard_home");
+    settings_set_theme(2);
+    run_ms(100);
+    shot("22_theme_terminal_home");
+
+    printf("%s (%d failures)\n", s_fail ? "FAILED" : "OK", s_fail);
+    return s_fail ? 1 : 0;
+}

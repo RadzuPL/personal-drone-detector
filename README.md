@@ -1,2 +1,135 @@
 # personal-drone-detector
-Cyberpunk prop: ESP32-S3-Touch-LCD-2.8 drone detector (Remote ID) + GPS tools
+
+Firmware rekwizytu w klimacie cyberpunk: ręczny **detektor dronów** od fikcyjnego producenta **CYBERPOL SYSTEMS**, z odbiornikiem GNSS, poziomicą i zestawem „fejkowych” aplikacji na LARP-y.
+
+| | |
+|---|---|
+| Płytka | Waveshare **ESP32-S3-Touch-LCD-2.8** (V1/V2), ST7789T 240×320, dotyk CST328/CST3530, IMU QMI8658, RTC PCF85063, 16 MB flash, 8 MB PSRAM |
+| GNSS | u-blox **NEO-6M** (moduł NEO-6M-0-001), UART/NMEA 9600 |
+| Stack | **ESP-IDF v5.3** + **LVGL 8.3.11** |
+| Status | szkielet UI gotowy, **nieprzetestowany na płytce** (patrz [Stan](#stan)) |
+
+![boot](docs/screenshots/03_boot_logo.png) ![home](docs/screenshots/04_home.png) ![quick](docs/screenshots/05_quick_panel.png) ![hazard](docs/screenshots/21_theme_hazard_home.png) ![terminal](docs/screenshots/22_theme_terminal_home.png)
+
+*Zrzuty z symulatora (`sim/`), renderowane tym samym kodem UI co na płytce.*
+
+---
+
+## Dlaczego ESP-IDF, a nie Arduino/PlatformIO
+
+1. **Remote ID wymaga radia na niskim poziomie**: Wi-Fi w trybie promiscuous (beacony + NAN) z przełączaniem kanałów równolegle ze skanowaniem BLE 5 (w tym Coded PHY / long range). W ESP-IDF to są natywne API (`esp_wifi_set_promiscuous_rx_cb`, NimBLE extended scan). W Arduino da się, ale walczy się z wrapperami.
+2. **Demo producenta ma wersję ESP-IDF z LVGL 8.3** — sterowniki LCD/dotyku wziąłem stamtąd 1:1 (`components/ws_bsp/vendor`), więc inicjalizacja panelu jest ta sama, którą Waveshare przetestował.
+3. Kontrola nad PSRAM, partycjami, NVS, priorytetami tasków i koegzystencją Wi-Fi/BLE.
+
+## Architektura
+
+```
+main/                  app_main: NVS, BSP, UI, task zasilania
+  hal_esp.c            implementacja hal.h na płytce (podświetlenie, bateria, NVS)
+components/
+  ws_bsp/              BSP płytki: piny, LCD+dotyk+LVGL port, podświetlenie, bateria, latch zasilania
+    vendor/            sterowniki z demo Waveshare (bez zmian) + shim
+  ui/                  CAŁE UI, niezależne od sprzętu (kompiluje się też na PC)
+    include/hal.h      jedyny interfejs UI → sprzęt
+    include/app_state.h  wspólny stan na żywo (GPS, radio, bateria) – piszą serwisy, czyta UI
+    src/theme.c        palety + współdzielone style (zmiana motywu na żywo)
+    src/shell.c        pasek statusu, host aplikacji, strony, toast
+    src/gesture.c      silnik gestów (belka z góry, swipe z dołu, lewo/prawo)
+    src/quick_panel.c  belka „Android-style”: kafelki, jasność, info
+    src/launcher.c     ekran główny z ikonami
+    src/boot.c         animacja startowa
+    src/apps/          aplikacje (rejestr w apps.c)
+    src/brand/         ← JEDYNE miejsce z brandingiem (nazwy + logo Cyberpol)
+sim/                   symulator headless: zrzuty PNG + testy gestów (CI)
+assets/brand/          logo Cyberpol: DXF (źródło), SVG, podgląd
+tools/logo_dxf2assets.py  DXF → SVG + bitmapy LVGL
+```
+
+Zasady, które trzymają to w ryzach:
+
+- **UI nie dotyka sprzętu** — tylko `hal.h` i `g_state`. Dzięki temu cały interfejs da się iterować i testować na PC.
+- **UI nigdy nie ustawia kolorów lokalnie**, tylko dodaje style z `theme.h`. Zmiana motywu przestawia style i odświeża ekran bez przebudowy.
+- **Aplikacja = lista stron** (`ui_app_t`): nazwa, ikona, tytuły stron, `build_page()`, opcjonalne `on_enter/on_leave/on_tick`. Shell sam robi przewijanie stron i powrót do menu.
+- Serwisy (GNSS, Remote ID, IMU) to osobne taski FreeRTOS, piszą do `g_state`/kolejek; UI odczytuje w swoich `lv_timer`. Inny task, który musi dotknąć LVGL, bierze `bsp_lvgl_lock()`.
+
+### Gesty
+
+| Gest | Działanie |
+|---|---|
+| przeciągnięcie w dół od górnej krawędzi (24 px) | belka szybkich ustawień, idzie za palcem |
+| przeciągnięcie w górę na otwartej belce / tap poza nią | zamyka belkę |
+| swipe w górę od dolnej krawędzi (26 px) | powrót do ekranu głównego |
+| swipe lewo/prawo w aplikacji | następna/poprzednia strona aplikacji |
+
+Suwaki, łuki, rolki i obiekty oznaczone `ui_claim_drag()` nie wyzwalają zmiany strony.
+
+### Motywy
+
+`NEON` (cyan/magenta, domyślny), `HAZARD` (czarny/żółty), `TERMINAL` (zielony terminal), `AMBER CRT`, `BLOODLINE`. Nowy motyw = jedna linijka w `components/ui/src/theme.c`.
+
+### Branding
+
+Wszystko w `components/ui/src/brand/brand.h`: `CYBERPOL SYSTEMS`, skrót `CPL`, nazwa produktu `DD-1 SKYWATCH` i system `CPL//OS` (te dwie to propozycje — zmień w jednym miejscu). Logo jest bitmapą alpha-only, barwioną kolorem motywu w locie. Po zmianie DXF:
+
+```bash
+pip install ezdxf pillow
+python3 tools/logo_dxf2assets.py assets/brand/cyberpol.dxf
+```
+
+## Podłączenie GPS (NEO-6M)
+
+Złącze **J6** (SH1.0, 4 pin) na płytce:
+
+| J6 | Sygnał | ESP32-S3 | NEO-6M |
+|---|---|---|---|
+| 1 | UART_RXD | IO44 | TX |
+| 2 | UART_TXD | IO43 | RX |
+| 3 | 3V3 | — | VCC |
+| 4 | GND | — | GND |
+
+Konsola leci po natywnym USB (`CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`), więc IO43/44 są wolne dla GPS na UART1. Uwaga: ROM bootloader przy starcie wypluwa parę bajtów na IO43 — NEO-6M je ignoruje. Moduły „GY-NEO6MV2” mają własny LDO i działają z 3V3.
+
+## Remote ID — co realnie da się wykryć
+
+Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
+
+- **Wykrywa** drony nadające **Direct Remote ID** (ASTM F3411 / ASD-STAN EN 4709-002): Wi-Fi Beacon, Wi-Fi NAN i BLE (legacy + BLE 5 long range). W UE obowiązuje to drony z klasą C1–C3 i moduły add-on; nowsze DJI (Mini 3/4, Air 3, Mavic 3 itd.) nadają RID przez Wi-Fi.
+- Dostajemy to, co dron sam ogłasza: ID/numer seryjny, pozycję, wysokość, prędkość, kurs, **pozycję operatora**, status.
+- **Nie wykrywa** dronów bez RID (starsze, DIY, „legacy”), ani nie dekoduje DJI DroneID/OcuSync — to wymaga SDR, nie ESP32.
+- Zasięg zależy od nadajnika i anteny PCB płytki: orientacyjnie setki metrów dla BLE i więcej dla Wi-Fi w otwartym terenie. Zmierzymy na sprzęcie.
+- Wi-Fi jest jedno: skan RID (kanały 1/6/11, przełączanie) i tryb klienta Wi-Fi będą się dzielić radiem. Hotspot na stałym kanale 6 pogodzi się z NAN najlepiej.
+- **Tryb DEMO** dokłada fikcyjne drony (domyślnie włączony — to rekwizyt). Wyraźnie oznaczony w belce.
+
+## Plan etapów
+
+| # | Etap | Zawartość | Stan |
+|---|---|---|---|
+| 1 | **Szkielet** | BSP, LVGL, boot, launcher, gesty, belka, motywy, ustawienia w NVS, logo Cyberpol, symulator, CI | ✅ ten PR |
+| 2 | **GNSS** | parser NMEA (GGA/RMC/GSA/GSV), task UART1, apka: sky plot, SNR, licznik rowerowy, pozycja; sats + dokładność w statusie | ⏳ |
+| 3 | **Drone Detector** | odbiornik RID (Wi-Fi promiscuous + NimBLE, opendroneid-core-c), radar z kręgami i skalą, tabela, szczegóły, log, tryb demo | ⏳ |
+| 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ⏳ |
+| 5 | **Apki LARP** | Kopiowanie danych, Dekoder, + pomysły: ICE Breaker, Netwatch scan, Biomonitor, Hasło/terminal | ⏳ |
+| 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (SSID, motyw, czasy w apkach LARP), OTA | ⏳ |
+| 7 | **Szlif** | ikony Cyberpol zamiast symboli LVGL, dźwięki (I2S), RTC (zegar w statusie), uśpienie i oszczędzanie baterii | ⏳ |
+
+## Budowanie
+
+```bash
+# firmware (ESP-IDF v5.3.x)
+idf.py set-target esp32s3
+idf.py build flash monitor
+
+# symulator UI na PC (Linux, potrzebuje cmake + zlib)
+cmake -S sim -B build-sim && cmake --build build-sim -j
+./build-sim/ui_sim out/        # PNG w out/, kod wyjścia != 0 gdy test gestów padnie
+```
+
+CI (GitHub Actions) buduje firmware w kontenerze `espressif/idf:v5.3.2` i wrzuca artefakt `firmware` (w tym `personal-drone-detector-merged.bin` do wgrania od adresu `0x0`, np. `esptool.py --chip esp32s3 write_flash 0x0 personal-drone-detector-merged.bin`), oraz uruchamia symulator i publikuje zrzuty ekranu.
+
+## Stan
+
+Kompiluje się w CI; **nic nie było uruchomione na fizycznej płytce**. Najbardziej prawdopodobne miejsca do poprawki przy pierwszym uruchomieniu:
+
+- orientacja/odbicie dotyku względem obrazu (konfiguracja z demo, ale V2 ma inny kontroler),
+- krzywa podświetlenia i przelicznik napięcia baterii,
+- zachowanie przycisku zasilania (przytrzymanie 2 s = wyłączenie na baterii).
