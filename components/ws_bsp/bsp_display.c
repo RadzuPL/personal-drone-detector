@@ -46,6 +46,7 @@ static void flush_cb(lv_disp_drv_t *drv, const lv_area_t *a, lv_color_t *map)
 
 static void touch_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
 {
+    static int16_t last_x, last_y;   /* release reports the last pressed point */
     uint16_t x[1], y[1];
     uint8_t cnt = 0;
     bool pressed = false;
@@ -55,12 +56,12 @@ static void touch_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
         pressed = esp_lcd_touch_get_coordinates(s_tp, x, y, NULL, &cnt, 1) && cnt > 0;
     }
     if (pressed) {
-        data->point.x = x[0] < BSP_LCD_H_RES ? x[0] : BSP_LCD_H_RES - 1;
-        data->point.y = y[0] < BSP_LCD_V_RES ? y[0] : BSP_LCD_V_RES - 1;
-        data->state = LV_INDEV_STATE_PR;
-    } else {
-        data->state = LV_INDEV_STATE_REL;
+        last_x = x[0] < BSP_LCD_H_RES ? x[0] : BSP_LCD_H_RES - 1;
+        last_y = y[0] < BSP_LCD_V_RES ? y[0] : BSP_LCD_V_RES - 1;
     }
+    data->point.x = last_x;
+    data->point.y = last_y;
+    data->state = pressed ? LV_INDEV_STATE_PR : LV_INDEV_STATE_REL;
     if (s_touch_hook) s_touch_hook(pressed, data->point.x, data->point.y);
 }
 

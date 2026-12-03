@@ -42,6 +42,8 @@ static void power_task(void *arg)
             if (mv > 0) {
                 int pct = (mv - 3300) * 100 / (4150 - 3300);   /* rough Li-ion curve */
                 g_state.bat_pct = (int8_t)(pct < 0 ? 0 : pct > 100 ? 100 : pct);
+            } else {
+                g_state.bat_pct = -1;
             }
         }
         vTaskDelay(pdMS_TO_TICKS(50));

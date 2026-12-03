@@ -81,7 +81,9 @@ static void shot(const char *name)
     }
     uLongf zlen = compressBound(sizeof raw);
     uint8_t *z = malloc(zlen);
-    compress2(z, &zlen, raw, sizeof raw, 9);
+    if (!z) { fprintf(stderr, "out of memory\n"); exit(2); }
+    int zr = compress2(z, &zlen, raw, sizeof raw, 9);
+    if (zr != Z_OK) { fprintf(stderr, "zlib compress2 failed: %d\n", zr); exit(2); }
     char path[256];
     snprintf(path, sizeof path, "%s/%s.png", s_out, name);
     FILE *f = fopen(path, "wb");
@@ -105,6 +107,7 @@ static void drag(int x0, int y0, int x1, int y1, int ms)
     t_x = x0; t_y = y0; t_pressed = true;
     run_ms(40);
     int steps = ms / 20;
+    if (steps < 1) steps = 1;
     for (int i = 1; i <= steps; i++) {
         t_x = x0 + (x1 - x0) * i / steps;
         t_y = y0 + (y1 - y0) * i / steps;
