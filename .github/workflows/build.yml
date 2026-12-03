@@ -16,6 +16,8 @@ jobs:
       - name: Build
         shell: bash
         run: |
+          # checkout is owned by another uid inside the container; IDF calls git for the version
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           . $IDF_PATH/export.sh
           idf.py set-target esp32s3
           idf.py build
