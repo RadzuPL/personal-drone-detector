@@ -32,6 +32,8 @@ void settings_load(void)
     hal_cfg_get_i32("imu_zp", &zp);
     hal_cfg_get_i32("imu_ze", &ze);
     imu_set_zero(zr, zp, ze);
+    /* sensor mount: one quarter turn clockwise on the Waveshare 2.8 (hardware test, v0.1.7) */
+    imu_set_mount(hal_cfg_get_u8("imu_rot", &v) ? v : 1);
     ui_theme_apply(theme);
 }
 
@@ -100,3 +102,10 @@ void settings_set_sound(uint8_t idx)
 }
 
 uint8_t settings_sound_index(void) { return s_snd; }
+
+void settings_step_imu_mount(void)
+{
+    uint8_t q = (uint8_t)((imu_mount() + 1) & 3);
+    imu_set_mount(q);
+    hal_cfg_set_u8("imu_rot", q);
+}

@@ -10,7 +10,7 @@
 #include "clock.h"
 
 static lv_obj_t *s_scr;
-static lv_obj_t *s_status_left, *s_status_right;
+static lv_obj_t *s_status_left, *s_status_right, *s_status_bat;
 static lv_obj_t *s_launcher;
 static lv_obj_t *s_app_view;        /* container of the open app       */
 static lv_obj_t *s_page;            /* current page container          */
@@ -41,9 +41,12 @@ static void gnss_sync(void)
                        : d.hacc_m >= 0 ? d.hacc_m
                        : d.hdop > 0 ? d.hdop * 2.5f : -1.0f;   /* HDOP x UERE fallback */
 
-    /* wall clock: take UTC from GNSS once a minute while the fix has a date */
+    /* wall clock: take UTC from GNSS once a minute. The receiver reports date and
+     * time from the first satellite on, well before a position fix, and the RTC
+     * has no backup battery, so do not wait for the fix. */
     static uint32_t last_set;
-    if (d.link && d.valid && d.year >= 2024 && (clock_source() != CLOCK_GNSS || lv_tick_elaps(last_set) > 60000)) {
+    if (d.link && d.time_valid && d.date_valid && d.year >= 2025 && d.year < 2080
+        && (clock_source() != CLOCK_GNSS || lv_tick_elaps(last_set) > 60000)) {
         last_set = lv_tick_get();
         clock_set_utc(clock_epoch_from(d.year, d.mon, d.day, d.hh, d.mm, d.ss), CLOCK_GNSS);
     }
@@ -65,27 +68,26 @@ static void status_update(lv_timer_t *t)
             shell_toast("CONFIG FROM WEB");
         }
     }
+    /* left: clock (always, "--:--" until RTC or GNSS gives a time), then where we are */
+    clock_tm_t now;
+    char hm[8] = "--:--";
+    if (clock_local(&now)) snprintf(hm, sizeof hm, "%02u:%02u", now.hh, now.mm);
+    const char *ctx = BRAND_OS_NAME;
     if (s_app >= 0) {
         const ui_app_t *a = ui_apps[s_app];
-        if (a->page_count > 1)
-            snprintf(left, sizeof left, "%s:%s", a->name, a->pages[s_page_idx]);
-        else
-            snprintf(left, sizeof left, "%s", a->name);
-    } else {
-        clock_tm_t t;
-        if (clock_local(&t)) snprintf(left, sizeof left, "%s %02u:%02u", BRAND_OS_NAME, t.hh, t.mm);
-        else snprintf(left, sizeof left, "%s", BRAND_OS_NAME);
+        ctx = a->page_count > 1 ? a->pages[s_page_idx] : a->name;
     }
+    snprintf(left, sizeof left, "%s %s", hm, ctx);
     lv_label_set_text(s_status_left, left);
 
-    char bat[12];
-    if (g_state.bat_pct >= 0) snprintf(bat, sizeof bat, "%d%%", g_state.bat_pct);
-    else snprintf(bat, sizeof bat, "--%%");
-    lv_label_set_text_fmt(s_status_right, "%s%s %s%02u %s %s",
+    /* right: icons, then the battery in a fixed-width slot so nothing moves */
+    if (g_state.bat_pct >= 0) lv_label_set_text_fmt(s_status_bat, "%d%%", g_state.bat_pct);
+    else lv_label_set_text(s_status_bat, "--%");
+    lv_label_set_text_fmt(s_status_right, "%s%s %s%02u %s",
                           g_state.rid_scan ? LV_SYMBOL_EYE_OPEN " " : "",
                           g_state.net_mode != NET_OFF ? LV_SYMBOL_WIFI : "",
                           LV_SYMBOL_GPS, (unsigned)g_state.gps_sats_used,
-                          g_state.usb_power ? LV_SYMBOL_CHARGE : LV_SYMBOL_BATTERY_3, bat);
+                          g_state.usb_power ? LV_SYMBOL_CHARGE : LV_SYMBOL_BATTERY_3);
 }
 
 static void status_create(void)
@@ -99,9 +101,16 @@ static void status_create(void)
 
     s_status_left = ui_label(bar, &ui_st_mono, "");
     lv_obj_align(s_status_left, LV_ALIGN_LEFT_MID, 0, 0);
+    s_status_bat = ui_label(bar, &ui_st_text, "100%");
+    lv_obj_set_style_text_font(s_status_bat, UI_FONT_SMALL, 0);
+    lv_obj_set_style_text_align(s_status_bat, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_update_layout(s_status_bat);
+    lv_obj_set_width(s_status_bat, lv_obj_get_width(s_status_bat));   /* widest text */
+    lv_obj_align(s_status_bat, LV_ALIGN_RIGHT_MID, 0, 0);
     s_status_right = ui_label(bar, &ui_st_text, "");
     lv_obj_set_style_text_font(s_status_right, UI_FONT_SMALL, 0);
-    lv_obj_align(s_status_right, LV_ALIGN_RIGHT_MID, 0, 0);
+    /* right-anchored (re-aligned when its text changes), just left of the battery */
+    lv_obj_align(s_status_right, LV_ALIGN_RIGHT_MID, -(lv_obj_get_width(s_status_bat) + 3), 0);
 
     /* Small notch hinting at the pull-down panel */
     lv_obj_t *notch = ui_box(bar);

@@ -115,14 +115,14 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 - `rid_core.c` — dekoder wiadomości 25 B (Basic ID, Location, Self ID, System, Operator ID, Message Pack) według układu z opendroneid-core-c, parsery transportów: BLE service data UUID 0xFFFA, beacon z vendor IE `FA:0B:BC`/0x0D, NAN action frame z service ID `88 69 19 9D 92 09`. Tabela 16 statków, aktywny = słyszany w ostatnich 30 s, najstarszy wypada przy przepełnieniu.
 - Ten sam dron nadający po Wi-Fi i BLE ma zwykle dwa różne adresy MAC — wpisy są scalane po identycznym UAS ID.
 - `rid_radio_esp.c` — Wi-Fi promiscuous (tylko ramki management), skakanie 6 → 1 → 6 → 11 z dłuższym postojem na 6 (kanał NAN); NimBLE pasywny skan extended na 1M i Coded PHY (BT5 long range), z fallbackiem na samo 1M. **Nie testowane jeszcze na płytce.**
-- Strony apki: **RADAR** (północ u góry, 3 kręgi, auto zakres 150 m–15 km, opis skali poza kręgiem, tap w radar przełącza zakres AUTO/ręczny; dron = kwadrat, operator = kółko, linia między nimi, pusty kwadrat = poza skalą, okrągły = EMERGENCY; w rogach liczba satelitów i dokładność), tabela aktywnych celów (tap = wszystkie pola), **LOG** (wszystkie widziane w sesji, czas, max wysokość, najmniejsza odległość), **RX** (licznik ramek na transport, klatki/s, kanał, przełączniki RX i DEMO).
+- Strony apki: **RADAR** (północ u góry, 3 kręgi, auto zakres 150 m–15 km, opis skali poza kręgiem, tap w radar przełącza zakres AUTO/ręczny; dron = kwadrat, operator = kółko, linia między nimi, pusty kwadrat = poza skalą, okrągły = EMERGENCY; w rogach liczba satelitów i dokładność, z lewej przyciski **DEMO** (fikcyjne drony wł./wył.) i **CLR** (kasuje tabelę i historię)), tabela aktywnych celów (tap = wszystkie pola), **LOG** (wszystkie widziane w sesji, czas, max wysokość, najmniejsza odległość), **RX** (licznik ramek na transport, klatki/s, kanał, przełączniki RX i DEMO).
 - Bez fixa GPS radar jest centrowany na domyślnym punkcie (Warszawa) i odległości liczy się tylko dla celów demo.
 
 ## Poziomica — jak to działa
 
 - QMI8658 na I2C0 (SDA 11, SCL 10), sam akcelerometr ±4 g, odczyt 50 Hz, filtr wykładniczy ~0,3 s. Adres 0x6B lub 0x6A wykrywany automatycznie.
 - Strony: **BUBBLE** (bąbel dwuosiowy, pełna skala ±10°, kręgi 1° i 5°, „LEVEL” poniżej 0,3°), **AXES** (dwie libelle, ±5°), **CLINO** (urządzenie postawione na krawędzi: pion, kąt, spadek w % i mm/m, HOLD).
-- **ZERO** zapisuje bieżące położenie jako poziom (w NVS, osobno dla leżenia i krawędzi), **CLR** kasuje. Zero większe niż 15° jest odrzucane jako pomyłka.
+- **ZERO** zapisuje bieżące położenie jako poziom (w NVS, osobno dla leżenia i krawędzi), **CLR** kasuje. Zero większe niż 15° jest odrzucane jako pomyłka. **ROT** obraca montaż czujnika o 90° w prawo (zapisywane; domyślnie 90°, bo tak wyszło na pierwszej płytce) i kasuje zero.
 - **Do sprawdzenia na płytce:** orientacja osi czujnika względem ekranu. Mapowanie jest w `components/imu/src/imu_qmi8658_esp.c` (`MAP_X/Y/Z`). Test: połóż płasko, podnieś prawą krawędź — bąbel ma iść w prawo, X ujemne.
 
 ## Apki LARP
@@ -147,7 +147,8 @@ Czysto teatralne, nic nie robią naprawdę.
 ## Zegar i oszczędzanie
 
 - Czas z RTC PCF85063 (I2C0, 0x51) od startu; gdy GPS ma fix z datą, zegar bierze UTC z GPS co minutę i poprawia RTC, jeśli rozjechał się o więcej niż 2 s. Wyświetlany czas lokalny CET/CEST (reguły UE, liczone w kodzie, bez strefy z systemu).
-- Godzina na ekranie głównym (obok `CPL//OS`) i z datą w belce.
+- Godzina zawsze z lewej w pasku statusu (`--:--`, dopóki nie ma czasu), z datą w belce. RTC nie ma baterii podtrzymującej, więc czas bierze się z GPS już od pierwszego satelity z datą, bez czekania na fix (do fixa może się różnić o kilkanaście sekund).
+- Procent baterii ma stałe miejsce, pasek nie skacze.
 - SETUP > DISPLAY > AUTO SCREEN OFF: NEVER (domyślnie, rekwizyt ma świecić) / 1 / 5 / 15 min bez dotyku. Dotyk budzi ekran i nie klika niczego pod palcem.
 
 ## Dźwięk
