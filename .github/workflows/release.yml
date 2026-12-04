@@ -45,20 +45,20 @@ jobs:
           idf.py -DPROJECT_VER=${{ steps.ver.outputs.version }} set-target esp32s3
           idf.py -DPROJECT_VER=${{ steps.ver.outputs.version }} build
           cd build
-          esptool.py --chip esp32s3 merge_bin \
-            -o personal-drone-detector-v${{ steps.ver.outputs.version }}-merged.bin @flash_args
+          # release file names: pdd = Personal Drone Detector, version, purpose
+          v=v${{ steps.ver.outputs.version }}
+          esptool.py --chip esp32s3 merge_bin -o pdd-$v-usb-full-0x0.bin @flash_args
+          cp personal-drone-detector.bin pdd-$v-ota.bin
       - name: Release notes
         shell: bash
         run: |
           v=v${{ steps.ver.outputs.version }}
           last=${{ steps.ver.outputs.last }}
           {
-            echo "Wgraj od adresu 0x0:"
-            echo '```'
-            echo "esptool.py --chip esp32s3 write_flash 0x0 personal-drone-detector-$v-merged.bin"
-            echo '```'
-            echo
-            echo "Aktualizacja bez kabla: strona konfiguracji urządzenia (hotspot CPL-DD1-xxxx, http://192.168.4.1) > FIRMWARE UPDATE > \`personal-drone-detector.bin\`."
+            echo "| Plik | Do czego |"
+            echo "|---|---|"
+            echo "| \`pdd-$v-ota.bin\` | **aktualizacja bez kabla**: strona urządzenia (hotspot CPL-DD1-xxxx, http://192.168.4.1) > FIRMWARE UPDATE |"
+            echo "| \`pdd-$v-usb-full-0x0.bin\` | **pełny obraz przez USB** od adresu 0x0 (pierwsze wgranie, ratunek): \`esptool.py --chip esp32s3 write_flash 0x0 pdd-$v-usb-full-0x0.bin\` |"
             echo
             echo "## Zmiany"
             if [ -n "$last" ]; then git log --no-merges --format='- %s' "$last"..HEAD; else git log --no-merges --format='- %s'; fi
@@ -71,5 +71,5 @@ jobs:
           target_commitish: ${{ github.sha }}
           body_path: notes.md
           files: |
-            build/personal-drone-detector-v${{ steps.ver.outputs.version }}-merged.bin
-            build/personal-drone-detector.bin
+            build/pdd-v${{ steps.ver.outputs.version }}-ota.bin
+            build/pdd-v${{ steps.ver.outputs.version }}-usb-full-0x0.bin
