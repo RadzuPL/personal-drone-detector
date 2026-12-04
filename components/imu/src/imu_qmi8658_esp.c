@@ -12,10 +12,14 @@
 
 static const char *TAG = "imu";
 
-/* sensor -> board frame (see imu.h). Flip signs / swap here if needed. */
+/* sensor -> board frame (see imu.h), before the mount rotation (imu_set_mount,
+ * default one quarter turn clockwise). On the first board (v0.1.8) up/down was
+ * right and left/right was mirrored: the chip sits turned 180 deg about its
+ * X axis relative to the screen, so Y and Z flip together (a real rotation,
+ * not a mirror). The ROT button still turns this in 90 deg steps. */
 #define MAP_X(sx, sy, sz) (sx)
-#define MAP_Y(sx, sy, sz) (sy)
-#define MAP_Z(sx, sy, sz) (sz)
+#define MAP_Y(sx, sy, sz) (-(sy))
+#define MAP_Z(sx, sy, sz) (-(sz))
 
 #define REG_WHO_AM_I 0x00
 #define REG_CTRL1    0x02
