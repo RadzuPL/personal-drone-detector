@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "../ui_internal.h"
+#include "../brand/brand.h"
 
 #define ECG_N   116      /* points, 2 px apart */
 #define ECG_H   70
@@ -138,4 +139,4 @@ static void tick(void)
     lv_obj_add_style(M.state, s_mode == M_CALM ? &ui_st_mono_ok : s_mode == M_STRESS ? &ui_st_mono_sec : &ui_st_mono_alert, 0);
 }
 
-const ui_app_t app_biomon = { "BIOMON", LV_SYMBOL_CHARGE, pages, 1, build, NULL, NULL, tick };
+const ui_app_t app_biomon = { "BIOMON", LV_SYMBOL_CHARGE, pages, 1, build, NULL, NULL, tick, &img_icon_biomon };

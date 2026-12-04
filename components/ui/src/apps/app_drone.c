@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../ui_internal.h"
+#include "../brand/brand.h"
 #include "gnss.h"
 #include "rid.h"
 #include "ui.h"
@@ -645,7 +646,7 @@ static void tick(void)
 
 static void leave(void) { detail_close(); }
 
-const ui_app_t app_drone = { "DRONES", LV_SYMBOL_EYE_OPEN, pages, 3, build, NULL, leave, tick };
+const ui_app_t app_drone = { "DRONES", LV_SYMBOL_EYE_OPEN, pages, 3, build, NULL, leave, tick, &img_icon_drone };
 
 /* simulator / tests: open the detail view of the n-th active target */
 void ui_debug_drone_detail(int n)

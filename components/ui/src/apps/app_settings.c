@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "../ui_internal.h"
+#include "../brand/brand.h"
 #include "hal.h"
 
 static const char *const pages[] = { "DISPLAY", "RADIO", "ABOUT" };
@@ -195,4 +196,4 @@ static void tick(void)
     netinfo_update();
 }
 
-const ui_app_t app_settings = { "SETUP", LV_SYMBOL_SETTINGS, pages, 3, build, NULL, NULL, tick };
+const ui_app_t app_settings = { "SETUP", LV_SYMBOL_SETTINGS, pages, 3, build, NULL, NULL, tick, &img_icon_settings };

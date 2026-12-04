@@ -19,13 +19,14 @@
 /* ---- App model --------------------------------------------------------- */
 typedef struct ui_app {
     const char *name;                 /* short, uppercase: shown in launcher  */
-    const char *icon;                 /* LV_SYMBOL_* placeholder glyph        */
+    const char *icon;                 /* LV_SYMBOL_* glyph (fallback)         */
     const char *const *pages;         /* page titles (swipe left/right)       */
     uint8_t page_count;
     void (*build_page)(lv_obj_t *page, uint8_t index);  /* fill a page      */
     void (*on_enter)(void);           /* optional: app opened                 */
     void (*on_leave)(void);           /* optional: app closed                 */
     void (*on_tick)(void);            /* optional: every 100 ms while open    */
+    const lv_img_dsc_t *img;          /* optional: launcher icon (alpha, tinted); NULL uses `icon` */
 } ui_app_t;
 
 extern const ui_app_t *const ui_apps[];

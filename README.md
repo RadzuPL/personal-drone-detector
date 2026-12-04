@@ -160,7 +160,7 @@ Czysto teatralne, nic nie robią naprawdę.
 | 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ✅ |
 | 5 | **Apki LARP** | Kopiowanie danych, Dekoder, ICE Breaker, Biomonitor (czas mm:ss, wynik SUKCES / PORAŻKA / LOSOWO, ABORT) | ✅ |
 | 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (motyw, jasność, RX, demo, sieć klienta, hasło hotspotu), OTA przez przeglądarkę | ✅ |
-| 7 | **Szlif** | zegar (RTC PCF85063 + czas z GPS, CET/CEST) w belce i statusie, automatyczne wygaszanie ekranu; dalej: ikony Cyberpol, dźwięki (I2S) | 🔶 |
+| 7 | **Szlif** | zegar (RTC PCF85063 + czas z GPS, CET/CEST) w belce i statusie, automatyczne wygaszanie ekranu, ikony aplikacji Cyberpol (tools/gen_app_icons.py); dalej: dźwięki (I2S) | 🔶 |
 
 ## Budowanie
 

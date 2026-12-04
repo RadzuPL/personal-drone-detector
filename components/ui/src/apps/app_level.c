@@ -8,6 +8,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "../ui_internal.h"
+#include "../brand/brand.h"
 #include "imu.h"
 
 static const char *const pages[] = { "BUBBLE", "AXES", "CLINO" };
@@ -323,4 +324,4 @@ static void tick(void)
     if (C.root) clino_update();
 }
 
-const ui_app_t app_level = { "LEVEL", LV_SYMBOL_SHUFFLE, pages, 3, build, NULL, NULL, tick };
+const ui_app_t app_level = { "LEVEL", LV_SYMBOL_SHUFFLE, pages, 3, build, NULL, NULL, tick, &img_icon_level };

@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../ui_internal.h"
+#include "../brand/brand.h"
 #include "gnss.h"
 
 static const char *const pages[] = { "SKY", "SIGNAL", "SPEED", "POS" };
@@ -341,4 +342,4 @@ static void tick(void)
     if (P.root) pos_update();
 }
 
-const ui_app_t app_gnss = { "GNSS", LV_SYMBOL_GPS, pages, 4, build, NULL, NULL, tick };
+const ui_app_t app_gnss = { "GNSS", LV_SYMBOL_GPS, pages, 4, build, NULL, NULL, tick, &img_icon_gnss };
