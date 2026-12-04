@@ -20,6 +20,8 @@ lv_obj_t *ui_label(lv_obj_t *parent, lv_style_t *style, const char *text)
     return l;
 }
 
+static void click_sfx(lv_event_t *e) { ui_sfx(SND_CLICK); }
+
 lv_obj_t *ui_btn(lv_obj_t *parent, const char *text, lv_event_cb_t cb, void *user)
 {
     lv_obj_t *b = lv_btn_create(parent);
@@ -27,6 +29,7 @@ lv_obj_t *ui_btn(lv_obj_t *parent, const char *text, lv_event_cb_t cb, void *use
     lv_obj_add_style(b, &ui_st_btn, 0);
     lv_obj_add_style(b, &ui_st_btn_on, LV_STATE_CHECKED);
     lv_obj_add_style(b, &ui_st_btn_pr, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(b, click_sfx, LV_EVENT_CLICKED, NULL);
     if (cb) lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, user);
     if (text) {
         lv_obj_t *l = lv_label_create(b);

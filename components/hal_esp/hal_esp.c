@@ -3,6 +3,7 @@
 #include "bsp_board.h"
 #include "rid.h"
 #include "net.h"
+#include "snd.h"
 #include <string.h>
 #include "nvs.h"
 
@@ -18,6 +19,8 @@ void hal_backlight_set(uint8_t p) { bsp_backlight_set(p); }
 int hal_battery_mv(void) { return bsp_battery_mv(); }
 void hal_power_off(void) { bsp_power_off(); }
 void hal_rid_radio(bool on) { rid_radio_enable(on); }
+void hal_sound(int id) { snd_play((snd_id_t)id); }
+void hal_sound_volume(uint8_t p) { snd_set_volume(p); }
 
 bool hal_cfg_get_u8(const char *key, uint8_t *out)
 {

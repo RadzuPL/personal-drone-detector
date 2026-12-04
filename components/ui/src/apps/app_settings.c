@@ -35,6 +35,18 @@ static void sleep_cb(lv_event_t *e)
     }
 }
 
+static lv_obj_t *s_snd_btns[4];
+
+static void snd_cb(lv_event_t *e)
+{
+    int idx = (int)(intptr_t)lv_event_get_user_data(e);
+    settings_set_sound((uint8_t)idx);
+    for (int i = 0; i < 4; i++) {
+        if (i == idx) lv_obj_add_state(s_snd_btns[i], LV_STATE_CHECKED);
+        else lv_obj_clear_state(s_snd_btns[i], LV_STATE_CHECKED);
+    }
+}
+
 static void build_display(lv_obj_t *p)
 {
     ui_header(p, "BRIGHTNESS");
@@ -55,6 +67,18 @@ static void build_display(lv_obj_t *p)
         s_sleep_btns[i] = ui_btn(row, sn[i], sleep_cb, (void *)(intptr_t)i);
         lv_obj_set_size(s_sleep_btns[i], 52, 24);
         if (i == settings_sleep_index()) lv_obj_add_state(s_sleep_btns[i], LV_STATE_CHECKED);
+    }
+
+    ui_header(p, "SOUND");
+    row = ui_box(p);
+    lv_obj_set_size(row, LV_PCT(100), 26);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    static const char *const vn[] = { "OFF", "LOW", "MID", "HIGH" };
+    for (int i = 0; i < 4; i++) {
+        s_snd_btns[i] = ui_btn(row, vn[i], snd_cb, (void *)(intptr_t)i);
+        lv_obj_set_size(s_snd_btns[i], 52, 24);
+        if (i == settings_sound_index()) lv_obj_add_state(s_snd_btns[i], LV_STATE_CHECKED);
     }
 
     ui_header(p, "COLOUR SCHEME");

@@ -7,6 +7,7 @@
 
 static void tile_cb(lv_event_t *e)
 {
+    ui_sfx(SND_CLICK);
     shell_open_app((int)(intptr_t)lv_event_get_user_data(e), 0);
 }
 

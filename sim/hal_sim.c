@@ -10,6 +10,9 @@ void hal_backlight_set(uint8_t p) { sim_backlight = p; }
 int hal_battery_mv(void) { return 3870; }
 void hal_power_off(void) { printf("[sim] power off\n"); }
 void hal_rid_radio(bool on) { (void)on; }
+int sim_sound_count[16], sim_sound_volume = -1;
+void hal_sound(int id) { if (id >= 0 && id < 16) sim_sound_count[id]++; }
+void hal_sound_volume(uint8_t p) { sim_sound_volume = p; }
 
 /* network: pretend the link comes up immediately */
 static int s_net;

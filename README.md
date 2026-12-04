@@ -150,6 +150,13 @@ Czysto teatralne, nic nie robią naprawdę.
 - Godzina na ekranie głównym (obok `CPL//OS`) i z datą w belce.
 - SETUP > DISPLAY > AUTO SCREEN OFF: NEVER (domyślnie, rekwizyt ma świecić) / 1 / 5 / 15 min bez dotyku. Dotyk budzi ekran i nie klika niczego pod palcem.
 
+## Dźwięk
+
+- Wyjście I2S (BCK 48, WS 38, DOUT 47) na przetwornik PCM5101 i złącze głośnika. Wszystkie dźwięki są syntezowane w locie (`components/sound`), bez sampli we flashu.
+- Klik przycisków, glitch i akord przy starcie, podwójny sygnał przy nowym dronie (najwyżej raz na 3 s, nie przy pierwszym liczeniu po starcie), wynik zadań LARP (sukces / porażka), w BIOMONITOR pik na każde uderzenie serca i ciągły ton przy FLATLINE.
+- SETUP > DISPLAY > SOUND: OFF / LOW / MID (domyślnie) / HIGH.
+- **Nie testowane na płytce.** `test_snd` w symulatorze zapisuje każdy dźwięk jako WAV (`./build-sim/test_snd <katalog>`), więc da się ich posłuchać bez sprzętu.
+
 ## Plan etapów
 
 | # | Etap | Zawartość | Stan |
@@ -160,7 +167,7 @@ Czysto teatralne, nic nie robią naprawdę.
 | 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ✅ |
 | 5 | **Apki LARP** | Kopiowanie danych, Dekoder, ICE Breaker, Biomonitor (czas mm:ss, wynik SUKCES / PORAŻKA / LOSOWO, ABORT) | ✅ |
 | 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (motyw, jasność, RX, demo, sieć klienta, hasło hotspotu), OTA przez przeglądarkę | ✅ |
-| 7 | **Szlif** | zegar (RTC PCF85063 + czas z GPS, CET/CEST) w belce i statusie, automatyczne wygaszanie ekranu, ikony aplikacji Cyberpol (tools/gen_app_icons.py); dalej: dźwięki (I2S) | 🔶 |
+| 7 | **Szlif** | zegar (RTC PCF85063 + czas z GPS, CET/CEST) w belce i statusie, automatyczne wygaszanie ekranu, ikony aplikacji Cyberpol (tools/gen_app_icons.py), dźwięki przez I2S (syntezowane: klik, boot, nowy dron, wynik LARP, puls i flatline; głośność w SETUP > DISPLAY) | ✅ |
 
 ## Budowanie
 

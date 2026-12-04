@@ -27,6 +27,10 @@ void hal_net_info(hal_net_info_t *out);
 /* True once after the web page changed settings in storage. */
 bool hal_cfg_reload_pending(void);
 
+/* Sound effects: id is snd_id_t (snd.h); volume 0 = mute. */
+void hal_sound(int id);
+void hal_sound_volume(uint8_t percent);
+
 /* Remote ID receiver radios (Wi-Fi promiscuous + BLE scan) on/off. */
 void hal_rid_radio(bool on);
 

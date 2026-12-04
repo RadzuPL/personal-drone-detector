@@ -5,6 +5,10 @@
 #include "theme.h"
 #include "app_state.h"
 #include "brand/brand.h"
+#include "hal.h"
+#include "snd.h"
+
+#define ui_sfx(id) hal_sound((int)(id))
 
 /* ---- Screen geometry (portrait 240x320) -------------------------------- */
 #define UI_W            240
@@ -71,6 +75,8 @@ void settings_save_imu_zero(void);
 void settings_set_sleep(uint8_t idx);      /* 0 never, 1 = 1 min, 2 = 5 min, 3 = 15 min */
 uint8_t settings_sleep_index(void);
 uint32_t settings_sleep_ms(void);          /* 0 = never */
+void settings_set_sound(uint8_t idx);      /* 0 off, 1 low, 2 mid, 3 high */
+uint8_t settings_sound_index(void);
 const char *settings_net_name(net_mode_t mode);
 const char *ui_version(void);
 

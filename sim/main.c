@@ -13,6 +13,7 @@
 #include "gnss.h"
 #include "rid.h"
 #include "imu.h"
+#include "snd.h"
 #include "clock.h"
 #include <math.h>
 
@@ -58,6 +59,7 @@ extern int sim_backlight;
 static lv_color_t s_fb[W * H];
 static const char *s_out = "out";
 static int s_fail;
+extern int sim_sound_count[16], sim_sound_volume;
 static bool t_pressed;
 static int16_t t_x, t_y;
 
@@ -198,6 +200,8 @@ int main(int argc, char **argv)
     run_ms(800);  shot("02_boot_glitch");
     run_ms(1200); shot("03_boot_logo");
     run_ms(1200); shot("04_home");
+    CHECK(sim_sound_count[SND_GLITCH] == 1 && sim_sound_count[SND_BOOT] == 1, "boot plays glitch + chime once");
+    CHECK(sim_sound_volume == 55, "default sound volume MID");
 
     printf("[gestures]\n");
     drag(120, 4, 120, 220, 300);
@@ -208,6 +212,7 @@ int main(int argc, char **argv)
 
     tap(44, 70);                  /* first launcher tile */
     CHECK(shell_in_app(), "tap on tile opens app");
+    CHECK(sim_sound_count[SND_CLICK] >= 1, "tile tap clicks");
     shot("06_app_drones_p1");
     drag(200, 160, 40, 160, 200);
     run_ms(300);
@@ -332,8 +337,11 @@ int main(int argc, char **argv)
         run_ms(19000);
         shot("65_larp_decode_fail");
         ui_debug_open_app(6, 0);
+        int beats = sim_sound_count[SND_BEAT];
         run_ms(3000);
         shot("66_biomon");
+        CHECK(sim_sound_count[SND_BEAT] - beats >= 3, "biomonitor beeps on heartbeats");
+        CHECK(sim_sound_count[SND_OK] >= 2 && sim_sound_count[SND_FAIL] >= 1, "LARP jobs sound OK / FAIL");
         ui_debug_open_app(-1, 0);
         run_ms(400);
         shot("67_home_all_apps");

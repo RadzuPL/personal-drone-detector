@@ -5,6 +5,8 @@
 static uint8_t s_bright = 70;
 static uint8_t s_sleep;   /* index into s_sleep_min */
 static const uint8_t s_sleep_min[] = { 0, 1, 5, 15 };   /* 0 = never */
+static uint8_t s_snd = 2;  /* index into s_snd_vol */
+static const uint8_t s_snd_vol[] = { 0, 25, 55, 100 };
 
 static const char *const s_net_names[NET_MODE_COUNT] = { "OFF", "CLIENT", "HOTSPOT" };
 
@@ -20,6 +22,8 @@ void settings_load(void)
     if (hal_cfg_get_u8("theme", &v)) theme = v;
     if (hal_cfg_get_u8("bright", &v) && v >= 5 && v <= 100) s_bright = v;
     if (hal_cfg_get_u8("sleep", &v) && v < sizeof s_sleep_min) s_sleep = v;
+    if (hal_cfg_get_u8("snd", &v) && v < sizeof s_snd_vol) s_snd = v;
+    hal_sound_volume(s_snd_vol[s_snd]);
     g_state.demo_mode = hal_cfg_get_u8("demo", &v) ? v : true;   /* prop: demo on by default */
     g_state.rid_scan  = hal_cfg_get_u8("rid", &v) ? v : true;
     g_state.net_mode  = hal_cfg_get_u8("net", &v) && v < NET_MODE_COUNT ? (net_mode_t)v : NET_OFF;
@@ -86,3 +90,13 @@ void settings_set_sleep(uint8_t idx)
 
 uint8_t settings_sleep_index(void) { return s_sleep; }
 uint32_t settings_sleep_ms(void) { return s_sleep_min[s_sleep] * 60000u; }
+
+void settings_set_sound(uint8_t idx)
+{
+    if (idx >= sizeof s_snd_vol) idx = 0;
+    s_snd = idx;
+    hal_sound_volume(s_snd_vol[idx]);
+    hal_cfg_set_u8("snd", idx);
+}
+
+uint8_t settings_sound_index(void) { return s_snd; }
