@@ -56,5 +56,13 @@ void rid_service_tick(void)
     static rid_drone_t d[RID_MAX_DRONES];   /* not on the LVGL task stack */
     int n = rid_get(d, RID_MAX_DRONES), act = 0;
     for (int i = 0; i < n; i++) act += rid_is_active(&d[i]);
+    /* beep when a new drone shows up (not for the first count after start) */
+    static int s_prev_act = -1;
+    static uint32_t s_last_alert_ms;
+    if (s_prev_act >= 0 && act > s_prev_act && now - s_last_alert_ms >= 3000) {
+        s_last_alert_ms = now;
+        ui_sfx(SND_ALERT);
+    }
+    s_prev_act = act;
     g_state.drones_seen = (uint8_t)act;
 }

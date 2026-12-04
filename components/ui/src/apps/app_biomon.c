@@ -54,8 +54,14 @@ static void ecg_timer(lv_timer_t *t)
     /* 25 ms per sample, 2 px per sample: ~1.45 s across the screen */
     for (int i = 0; i < ECG_N - 1; i++) s_pts[i].y = s_pts[i + 1].y;
     float v = 0;
-    if (s_mode != M_FLAT) {
+    static uint8_t s_flat_n;
+    if (s_mode == M_FLAT) {
+        if (s_flat_n++ % 40 == 0) ui_sfx(SND_FLAT);   /* 1 s tone, repeated */
+    } else {
+        s_flat_n = 0;
+        float prev = s_phase;
         s_phase += s_bpm / 60.0f * 0.025f;
+        if (prev < 0.25f && s_phase >= 0.25f) ui_sfx(SND_BEAT);   /* R peak */
         if (s_phase >= 1) s_phase -= 1;
         v = ecg(s_phase);
         if (s_mode == M_CRIT) v = v * 0.7f + (frand() - 0.5f) * 0.25f;   /* noisy, arrhythmic */

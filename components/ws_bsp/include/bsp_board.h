@@ -49,6 +49,11 @@ extern "C" {
 #define BSP_PIN_GNSS_RX      44  /* board RXD  <- GPS TX */
 #define BSP_PIN_GNSS_TX      43  /* board TXD  -> GPS RX */
 
+/* ---- Audio: I2S DAC (PCM5101) -> speaker header ------------------------ */
+#define BSP_PIN_I2S_BCK      48
+#define BSP_PIN_I2S_WS       38
+#define BSP_PIN_I2S_DOUT     47
+
 typedef void (*bsp_touch_hook_t)(bool pressed, int16_t x, int16_t y);
 
 /** Power latch, battery ADC, backlight. Call first in app_main(). */

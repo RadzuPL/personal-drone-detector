@@ -75,6 +75,7 @@ static void step(lv_timer_t *tm)
 
     /* 2. emblem glitch-in */
     if (B.t >= T_GLITCH && B.t < T_WORDS) {
+        if (lv_obj_has_flag(B.emblem, LV_OBJ_FLAG_HIDDEN)) ui_sfx(SND_GLITCH);
         lv_obj_clear_flag(B.emblem, LV_OBJ_FLAG_HIDDEN);
         bool g = (rand() % 3) != 0;
         lv_obj_set_x(B.emblem, g ? (rand() % 13) - 6 : 0);
@@ -90,6 +91,7 @@ static void step(lv_timer_t *tm)
 
     /* 3. wordmark + bar */
     if (B.t >= T_WORDS && lv_obj_has_flag(B.words, LV_OBJ_FLAG_HIDDEN)) {
+        ui_sfx(SND_BOOT);
         lv_obj_clear_flag(B.words, LV_OBJ_FLAG_HIDDEN);
         lv_obj_fade_in(B.words, 250, 0);
         lv_obj_clear_flag(B.tag, LV_OBJ_FLAG_HIDDEN);

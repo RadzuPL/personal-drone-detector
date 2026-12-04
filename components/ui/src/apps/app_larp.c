@@ -79,6 +79,7 @@ static void finish(job_t *j)
     uint32_t el = lv_tick_get() - j->start_ms;
     j->end_permille = (int16_t)(el >= j->dur_ms ? 1000 : el * 1000 / j->dur_ms);
     j->result_ok = !j->aborted && (j->outcome == OUT_OK || (j->outcome == OUT_RANDOM && (rnd(j) & 1)));
+    ui_sfx(j->result_ok ? SND_OK : SND_FAIL);
     rebuild(j);
 }
 

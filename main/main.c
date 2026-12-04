@@ -14,6 +14,7 @@
 #include "imu.h"
 #include "net.h"
 #include "clock.h"
+#include "snd.h"
 #include "ui.h"
 
 static const char *TAG = "main";
@@ -72,6 +73,9 @@ void app_main(void)
     ui_set_version(app->version);
 
     net_init(app->version);   /* before the UI: it restores the saved network mode */
+
+    if (!snd_start(BSP_PIN_I2S_BCK, BSP_PIN_I2S_WS, BSP_PIN_I2S_DOUT))   /* before the UI: boot sounds */
+        ESP_LOGW(TAG, "no sound output");
 
     bsp_lvgl_lock(0);
     ui_start(disp, false);
