@@ -58,6 +58,8 @@ jobs:
             echo "esptool.py --chip esp32s3 write_flash 0x0 personal-drone-detector-$v-merged.bin"
             echo '```'
             echo
+            echo "Aktualizacja bez kabla: strona konfiguracji urządzenia (hotspot CPL-DD1-xxxx, http://192.168.4.1) > FIRMWARE UPDATE > \`personal-drone-detector.bin\`."
+            echo
             echo "## Zmiany"
             if [ -n "$last" ]; then git log --no-merges --format='- %s' "$last"..HEAD; else git log --no-merges --format='- %s'; fi
           } > notes.md

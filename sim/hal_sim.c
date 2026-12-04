@@ -11,6 +11,18 @@ int hal_battery_mv(void) { return 3870; }
 void hal_power_off(void) { printf("[sim] power off\n"); }
 void hal_rid_radio(bool on) { (void)on; }
 
+/* network: pretend the link comes up immediately */
+static int s_net;
+void hal_net_set(int mode) { s_net = mode; }
+void hal_net_info(hal_net_info_t *o)
+{
+    memset(o, 0, sizeof(*o));
+    if (s_net == 1) { o->connected = true; strcpy(o->ip, "192.168.1.47"); strcpy(o->ssid, "HOMELAB"); o->rssi = -58; }
+    if (s_net == 2) { o->connected = true; strcpy(o->ip, "192.168.4.1"); strcpy(o->ssid, "CPL-DD1-3F2A"); strcpy(o->pass, "k7pxq2mrwe"); o->clients = 1; }
+}
+int sim_cfg_reload;
+bool hal_cfg_reload_pending(void) { bool r = sim_cfg_reload; sim_cfg_reload = 0; return r; }
+
 bool hal_cfg_get_u8(const char *key, uint8_t *out)
 {
     for (int i = 0; i < s_n; i++)

@@ -135,6 +135,15 @@ Czysto teatralne, nic nie robią naprawdę.
   - ICE: pięć warstw zabezpieczeń łamanych po kolei i rosnący licznik namierzania → ICE DOWN / TRACED.
 - **BIOMON**: EKG, tętno, SpO2, temperatura, ciśnienie; przyciski scenariusza dla MG: CALM, STRESS, CRIT, FLAT.
 
+## Sieć i strona konfiguracji
+
+- Tryby z belki (kafelek NET) albo SETUP > RADIO: **OFF**, **CLIENT** (dołącza do zapisanej sieci, ponawia co 5 s), **HOTSPOT** (`CPL-DD1-xxxx`, WPA2, kanał 6). Hasło hotspotu generuje się przy pierwszym użyciu i widać je na ekranie RADIO.
+- Strona `http://192.168.4.1` (hotspot) albo `http://<IP>` (klient): status, motyw, jasność, RX Remote ID, demo, sieć klienta, hasło hotspotu, **aktualizacja firmware** (`personal-drone-detector.bin` z release, nie `*-merged.bin`). Zmiany ustawień urządzenie podchwytuje od razu („CONFIG FROM WEB”).
+- Strona nie ma logowania: dostęp ma tylko ktoś w hotspocie (WPA2) albo w Twojej sieci. Na LARP-a wystarczy, ale nie wystawiaj tego do internetu.
+- Gdy hotspot działa albo klient jest połączony, odbiornik Remote ID przestaje skakać po kanałach i słucha tylko na kanale łącza (hotspot = 6 = kanał NAN). BLE działa bez zmian.
+- **Zmiana tablicy partycji** (dwie partycje OTA po 6 MB): pierwszy raz po tej wersji wgraj `*-merged.bin` kablem od `0x0`, potem już można przez stronę.
+- **Nie testowane na płytce:** cała część sieciowa.
+
 ## Plan etapów
 
 | # | Etap | Zawartość | Stan |
@@ -144,7 +153,7 @@ Czysto teatralne, nic nie robią naprawdę.
 | 3 | **Drone Detector** | odbiornik RID (Wi-Fi promiscuous + NimBLE, opendroneid-core-c), radar z kręgami i skalą, tabela, szczegóły, log, tryb demo | ✅ |
 | 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ✅ |
 | 5 | **Apki LARP** | Kopiowanie danych, Dekoder, ICE Breaker, Biomonitor (czas mm:ss, wynik SUKCES / PORAŻKA / LOSOWO, ABORT) | ✅ |
-| 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (SSID, motyw, czasy w apkach LARP), OTA | ⏳ |
+| 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (motyw, jasność, RX, demo, sieć klienta, hasło hotspotu), OTA przez przeglądarkę | ✅ |
 | 7 | **Szlif** | ikony Cyberpol zamiast symboli LVGL, dźwięki (I2S), RTC (zegar w statusie), uśpienie i oszczędzanie baterii | ⏳ |
 
 ## Budowanie

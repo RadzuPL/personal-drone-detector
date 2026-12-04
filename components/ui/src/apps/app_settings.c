@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "../ui_internal.h"
+#include "hal.h"
 
 static const char *const pages[] = { "DISPLAY", "RADIO", "ABOUT" };
 
@@ -56,7 +57,30 @@ static void build_display(lv_obj_t *p)
 }
 
 /* ---- RADIO ------------------------------------------------------------ */
-static lv_obj_t *s_rid, *s_demo, *s_net[NET_MODE_COUNT];
+static lv_obj_t *s_rid, *s_demo, *s_net[NET_MODE_COUNT], *s_netinfo;
+
+static void netinfo_del(lv_event_t *e) { s_netinfo = NULL; }
+
+static void netinfo_update(void)
+{
+    if (!s_netinfo) return;
+    hal_net_info_t ni;
+    hal_net_info(&ni);
+    switch (g_state.net_mode) {
+    case NET_STA:
+        if (!ni.ssid[0]) lv_label_set_text(s_netinfo, "NO NETWORK SET\nUSE HOTSPOT + WEB PAGE");
+        else if (ni.connected) ui_label_printf(s_netinfo, "SSID %s\nIP   %s\nRSSI %d DBM\nWEB  http://%s", ni.ssid, ni.ip, ni.rssi, ni.ip);
+        else ui_label_printf(s_netinfo, "SSID %s\nCONNECTING...", ni.ssid);
+        break;
+    case NET_AP:
+        ui_label_printf(s_netinfo, "SSID %s\nPASS %s\nWEB  http://%s\nUSERS %u", ni.ssid, ni.pass,
+                        ni.ip[0] ? ni.ip : "192.168.4.1", ni.clients);
+        break;
+    default:
+        lv_label_set_text(s_netinfo, "WI-FI OFF");
+        break;
+    }
+}
 
 static void radio_sync(void)
 {
@@ -74,6 +98,7 @@ static void net_cb(lv_event_t *e)
 {
     settings_set_net((net_mode_t)(intptr_t)lv_event_get_user_data(e));
     radio_sync();
+    netinfo_update();
 }
 
 static void build_radio(lv_obj_t *p)
@@ -93,12 +118,17 @@ static void build_radio(lv_obj_t *p)
         s_net[i] = ui_btn(row, settings_net_name((net_mode_t)i), net_cb, (void *)(intptr_t)i);
         lv_obj_set_size(s_net[i], 70, 26);
     }
-    lv_obj_t *n = ui_label(p, &ui_st_dim, "WiFi client/hotspot + web config arrive in stage 6. "
-                                          "Remote ID receive and WiFi STA share one radio.");
+    s_netinfo = ui_label(p, &ui_st_mono, "");
+    lv_obj_set_style_text_line_space(s_netinfo, 3, 0);
+    lv_obj_t *n = ui_label(p, &ui_st_dim, "HOTSPOT: join it and open the address above to set the "
+                                          "client network, theme and firmware. While a link is up the "
+                                          "drone receiver stays on its Wi-Fi channel.");
     lv_obj_set_width(n, LV_PCT(100));
     lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(n, UI_FONT_SMALL, 0);
+    lv_obj_add_event_cb(s_netinfo, netinfo_del, LV_EVENT_DELETE, NULL);
     radio_sync();
+    netinfo_update();
 }
 
 /* ---- ABOUT ------------------------------------------------------------ */
@@ -132,4 +162,13 @@ static void build(lv_obj_t *p, uint8_t i)
     else build_about(p);
 }
 
-const ui_app_t app_settings = { "SETUP", LV_SYMBOL_SETTINGS, pages, 3, build, NULL, NULL, NULL };
+static void tick(void)
+{
+    static uint8_t div;
+    if (++div < 10) return;
+    div = 0;
+    if (s_netinfo) radio_sync();   /* RADIO page is on screen */
+    netinfo_update();
+}
+
+const ui_app_t app_settings = { "SETUP", LV_SYMBOL_SETTINGS, pages, 3, build, NULL, NULL, tick };

@@ -11,6 +11,7 @@ void ui_start(lv_disp_t *disp, bool skip_boot)
 {
     ui_theme_init(disp, 0);
     settings_load();
+    if (g_state.net_mode != NET_OFF) hal_net_set((int)g_state.net_mode);
     shell_create();
     qp_create();
     gesture_init();

@@ -72,10 +72,13 @@ static void info_update(lv_timer_t *t)
     else snprintf(bat, sizeof bat, "--.--V");
     if (g_state.gps_hacc_m >= 0) snprintf(acc, sizeof acc, "%.1fm", (double)g_state.gps_hacc_m);
     else snprintf(acc, sizeof acc, "--");
-    ui_label_printf(s_info, "BAT %-7s GPS %s %02uSAT\nACC %-7s DRONES %u\nNET %s",
+    hal_net_info_t ni;
+    hal_net_info(&ni);
+    ui_label_printf(s_info, "BAT %-7s GPS %s %02uSAT\nACC %-7s DRONES %u\nNET %s %s",
                           bat, g_state.gps_fix >= 3 ? "3D" : g_state.gps_fix == 2 ? "2D" : "NO",
                           (unsigned)g_state.gps_sats_used, acc, (unsigned)g_state.drones_seen,
-                          settings_net_name(g_state.net_mode));
+                          settings_net_name(g_state.net_mode),
+                          g_state.net_mode == NET_OFF ? "" : ni.connected ? ni.ip : "...");
 }
 
 void qp_sync(void)
