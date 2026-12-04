@@ -78,6 +78,7 @@ uint8_t settings_sleep_index(void);
 uint32_t settings_sleep_ms(void);          /* 0 = never */
 void settings_set_sound(uint8_t idx);      /* 0 off, 1 low, 2 mid, 3 high */
 uint8_t settings_sound_index(void);
+void settings_toggle_mute(void);           /* MUTE <-> last level */
 const char *settings_net_name(net_mode_t mode);
 const char *ui_version(void);
 

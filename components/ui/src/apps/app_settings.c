@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include "../ui_internal.h"
 #include "../brand/brand.h"
 #include "hal.h"
@@ -74,7 +75,7 @@ static void build_display(lv_obj_t *p)
     lv_obj_set_size(row, LV_PCT(100), 26);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    static const char *const vn[] = { "OFF", "LOW", "MID", "HIGH" };
+    static const char *const vn[] = { "MUTE", "LOW", "MID", "HIGH" };
     for (int i = 0; i < 4; i++) {
         s_snd_btns[i] = ui_btn(row, vn[i], snd_cb, (void *)(intptr_t)i);
         lv_obj_set_size(s_snd_btns[i], 52, 24);
@@ -106,15 +107,34 @@ static void build_display(lv_obj_t *p)
 }
 
 /* ---- RADIO ------------------------------------------------------------ */
-static lv_obj_t *s_rid, *s_demo, *s_net[NET_MODE_COUNT], *s_netinfo;
+static lv_obj_t *s_rid, *s_demo, *s_net[NET_MODE_COUNT], *s_netinfo, *s_qr_box, *s_qr;
+static char s_qr_text[96];
 
-static void netinfo_del(lv_event_t *e) { s_netinfo = NULL; }
+/* Wi-Fi join QR (standard WIFI: URI) for the hotspot; black on white for any camera */
+static void qr_update(const hal_net_info_t *ni)
+{
+    if (!s_qr_box) return;
+    if (g_state.net_mode != NET_AP || !ni->ssid[0]) {
+        lv_obj_add_flag(s_qr_box, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    char t[sizeof s_qr_text];
+    snprintf(t, sizeof t, "WIFI:T:WPA;S:%s;P:%s;;", ni->ssid, ni->pass);
+    if (strcmp(t, s_qr_text)) {
+        snprintf(s_qr_text, sizeof s_qr_text, "%s", t);
+        lv_qrcode_update(s_qr, s_qr_text, (uint32_t)strlen(s_qr_text));
+    }
+    lv_obj_clear_flag(s_qr_box, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void netinfo_del(lv_event_t *e) { s_netinfo = NULL; s_qr_box = s_qr = NULL; s_qr_text[0] = 0; }
 
 static void netinfo_update(void)
 {
     if (!s_netinfo) return;
     hal_net_info_t ni;
     hal_net_info(&ni);
+    qr_update(&ni);
     switch (g_state.net_mode) {
     case NET_STA:
         if (!ni.ssid[0]) lv_label_set_text(s_netinfo, "NO NETWORK SET\nUSE HOTSPOT + WEB PAGE");
@@ -169,7 +189,15 @@ static void build_radio(lv_obj_t *p)
     }
     s_netinfo = ui_label(p, &ui_st_mono, "");
     lv_obj_set_style_text_line_space(s_netinfo, 3, 0);
-    lv_obj_t *n = ui_label(p, &ui_st_dim, "HOTSPOT: join it and open the address above to set the "
+
+    s_qr_box = ui_box(p);   /* white quiet zone around the code */
+    lv_obj_set_size(s_qr_box, 112, 112);
+    lv_obj_set_style_bg_color(s_qr_box, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(s_qr_box, LV_OPA_COVER, 0);
+    s_qr = lv_qrcode_create(s_qr_box, 96, lv_color_black(), lv_color_white());
+    lv_obj_center(s_qr);
+    lv_obj_add_flag(s_qr_box, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *n = ui_label(p, &ui_st_dim, "HOTSPOT: scan the code (or type SSID + PASS) and open the address above to set the "
                                           "client network, theme and firmware. While a link is up the "
                                           "drone receiver stays on its Wi-Fi channel.");
     lv_obj_set_width(n, LV_PCT(100));

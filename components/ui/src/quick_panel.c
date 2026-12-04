@@ -10,7 +10,7 @@
 
 extern const ui_app_t app_settings;
 
-enum { QT_NET, QT_RID, QT_DEMO, QT_THEME, QT_SETTINGS, QT_SLEEP, QT_POWER, QT_COUNT };
+enum { QT_NET, QT_RID, QT_DEMO, QT_THEME, QT_SETTINGS, QT_SLEEP, QT_POWER, QT_SOUND, QT_COUNT };
 
 static lv_obj_t *s_scrim, *s_panel, *s_slider, *s_info;
 static lv_obj_t *s_tiles[QT_COUNT];
@@ -19,7 +19,7 @@ static bool s_open;
 
 static const char *const s_icons[QT_COUNT] = {
     LV_SYMBOL_WIFI, LV_SYMBOL_EYE_OPEN, LV_SYMBOL_SHUFFLE, LV_SYMBOL_IMAGE,
-    LV_SYMBOL_SETTINGS, LV_SYMBOL_EYE_CLOSE, LV_SYMBOL_POWER,
+    LV_SYMBOL_SETTINGS, LV_SYMBOL_EYE_CLOSE, LV_SYMBOL_POWER, LV_SYMBOL_VOLUME_MAX,
 };
 
 bool qp_is_open(void) { return s_open; }
@@ -102,6 +102,11 @@ void qp_sync(void)
     lv_label_set_text(s_tile_lbl[QT_NET], settings_net_name(g_state.net_mode));
     lv_label_set_text(s_tile_lbl[QT_THEME], ui_theme_name(ui_theme_index()));
     lv_slider_set_value(s_slider, settings_brightness(), LV_ANIM_OFF);
+    bool muted = settings_sound_index() == 0;
+    if (muted) lv_obj_clear_state(s_tiles[QT_SOUND], LV_STATE_CHECKED);
+    else lv_obj_add_state(s_tiles[QT_SOUND], LV_STATE_CHECKED);
+    lv_label_set_text(s_tile_lbl[QT_SOUND], muted ? "MUTED" : "SOUND");
+    lv_label_set_text(lv_obj_get_child(s_tiles[QT_SOUND], 0), muted ? LV_SYMBOL_MUTE : LV_SYMBOL_VOLUME_MAX);
     info_update(NULL);
 }
 
@@ -111,6 +116,15 @@ static void tile_cb(lv_event_t *e)
     switch (id) {
     case QT_NET:
         settings_set_net((net_mode_t)((g_state.net_mode + 1) % NET_MODE_COUNT));
+        if (g_state.net_mode == NET_AP) {   /* the password is needed right now */
+            hal_net_info_t ni;
+            hal_net_info(&ni);
+            char t[48];
+            snprintf(t, sizeof t, "HOTSPOT PASS %s", ni.pass);
+            shell_toast(t);
+        } else {
+            shell_toast(g_state.net_mode == NET_STA ? "WI-FI: CLIENT" : "WI-FI: OFF");
+        }
         break;
     case QT_RID:
         settings_set_rid(!g_state.rid_scan);
@@ -135,6 +149,10 @@ static void tile_cb(lv_event_t *e)
     case QT_POWER:
         shell_toast("HOLD TO POWER OFF");
         return;
+    case QT_SOUND:
+        settings_toggle_mute();
+        shell_toast(settings_sound_index() ? "SOUND ON" : "ALL SOUNDS MUTED");
+        break;
     }
     qp_sync();
 }
@@ -211,8 +229,7 @@ void qp_create(void)
     qtile(grid, QT_SLEEP, "SLEEP");
     lv_obj_t *pw = qtile(grid, QT_POWER, "POWER");
     lv_obj_add_event_cb(pw, power_hold_cb, LV_EVENT_LONG_PRESSED, NULL);
-    lv_obj_t *spacer = ui_box(grid);
-    lv_obj_set_size(spacer, 50, 48);
+    qtile(grid, QT_SOUND, "SOUND");
 
     lv_obj_t *bl = lv_label_create(s_panel);
     lv_obj_set_style_text_font(bl, UI_FONT_BIG, 0);

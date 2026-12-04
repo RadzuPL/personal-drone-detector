@@ -103,6 +103,17 @@ void settings_set_sound(uint8_t idx)
 
 uint8_t settings_sound_index(void) { return s_snd; }
 
+void settings_toggle_mute(void)
+{
+    static uint8_t last = 2;   /* level to come back to */
+    if (s_snd) {
+        last = s_snd;
+        settings_set_sound(0);
+    } else {
+        settings_set_sound(last);
+    }
+}
+
 void settings_step_imu_mount(void)
 {
     uint8_t q = (uint8_t)((imu_mount() + 1) & 3);

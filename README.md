@@ -133,11 +133,12 @@ Czysto teatralne, nic nie robią naprawdę.
   - COPY: lista „kopiowanych” plików, GB i MB/s → TRANSFER OK / LINK LOST.
   - DECODE: zrzut hex i klucz zatrzaskiwany bajt po bajcie → ACCESS GRANTED / ACCESS DENIED.
   - ICE: pięć warstw zabezpieczeń łamanych po kolei i rosnący licznik namierzania → ICE DOWN / TRACED.
-- **BIOMON**: EKG, tętno, SpO2, temperatura, ciśnienie; przyciski scenariusza dla MG: CALM, STRESS, CRIT, FLAT.
+- **BIOMON**: EKG, tętno, SpO2, temperatura, ciśnienie; przyciski scenariusza dla MG: OFF (brak pacjenta, elektrody odpięte; domyślny po starcie), CALM, STRESS, CRIT, FLAT.
 
 ## Sieć i strona konfiguracji
 
-- Tryby z belki (kafelek NET) albo SETUP > RADIO: **OFF**, **CLIENT** (dołącza do zapisanej sieci, ponawia co 5 s), **HOTSPOT** (`CPL-DD1-xxxx`, WPA2, kanał 6). Hasło hotspotu generuje się przy pierwszym użyciu i widać je na ekranie RADIO.
+- Tryby z belki (kafelek NET) albo SETUP > RADIO: **OFF**, **CLIENT** (dołącza do zapisanej sieci, ponawia co 5 s), **HOTSPOT** (`CPL-DD1-xxxx`, WPA2, kanał 6). Hasło hotspotu generuje się przy pierwszym użyciu i widać je na ekranie RADIO razem z kodem QR do dołączenia (przewiń niżej); kafelek NET pokazuje je też na chwilę po przełączeniu na HOTSPOT.
+- **Jak wejść na stronę / OTA:** SETUP > RADIO > HOTSPOT, zeskanuj QR albo wpisz SSID i PASS z ekranu, otwórz `http://192.168.4.1`. SSID i hasło sieci klienta wpisuje się na tej stronie (urządzenie nie ma klawiatury), potem na urządzeniu wybierz CLIENT.
 - Strona `http://192.168.4.1` (hotspot) albo `http://<IP>` (klient): status, motyw, jasność, RX Remote ID, demo, sieć klienta, hasło hotspotu, **aktualizacja firmware** (`personal-drone-detector.bin` z release, nie `*-merged.bin`). Zmiany ustawień urządzenie podchwytuje od razu („CONFIG FROM WEB”).
 - Strona nie ma logowania: dostęp ma tylko ktoś w hotspocie (WPA2) albo w Twojej sieci. Na LARP-a wystarczy, ale nie wystawiaj tego do internetu.
 - Gdy hotspot działa albo klient jest połączony, odbiornik Remote ID przestaje skakać po kanałach i słucha tylko na kanale łącza (hotspot = 6 = kanał NAN). BLE działa bez zmian.
@@ -155,7 +156,7 @@ Czysto teatralne, nic nie robią naprawdę.
 
 - Wyjście I2S (BCK 48, WS 38, DOUT 47) na przetwornik PCM5101 i złącze głośnika. Wszystkie dźwięki są syntezowane w locie (`components/sound`), bez sampli we flashu.
 - Klik przycisków, glitch i akord przy starcie, podwójny sygnał przy nowym dronie (najwyżej raz na 3 s, nie przy pierwszym liczeniu po starcie), wynik zadań LARP (sukces / porażka), w BIOMONITOR pik na każde uderzenie serca i ciągły ton przy FLATLINE.
-- SETUP > DISPLAY > SOUND: OFF / LOW / MID (domyślnie) / HIGH.
+- SETUP > DISPLAY > SOUND: MUTE / LOW / MID (domyślnie) / HIGH. Kafelek SOUND w belce wycisza wszystko jednym dotknięciem i przywraca poprzedni poziom.
 - **Nie testowane na płytce.** `test_snd` w symulatorze zapisuje każdy dźwięk jako WAV (`./build-sim/test_snd <katalog>`), więc da się ich posłuchać bez sprzętu.
 
 ## Plan etapów
