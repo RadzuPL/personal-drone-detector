@@ -4,21 +4,6 @@
  */
 #include "../ui_internal.h"
 
-/* ---- DRONE DETECTOR ------------------------------------------------- */
-static const char *const dd_pages[] = { "RADAR", "LOG", "RX" };
-static void dd_build(lv_obj_t *p, uint8_t i)
-{
-    static const char *const what[] = {
-        "Circular radar: drones + operators from Remote ID (WiFi beacon/NAN + BLE), "
-        "range rings with scale outside the circle, table of targets below, tap a row "
-        "for all decoded fields. GPS sats + accuracy in the top corners.",
-        "History of seen drones: first/last seen, max altitude, closest distance.",
-        "Receiver status: channel hopping, packets/s, RSSI, BLE/WiFi split, demo mode.",
-    };
-    ui_stub_page(p, dd_pages[i], "STAGE 3 - REMOTE ID", what[i]);
-}
-const ui_app_t app_drone = { "DRONES", LV_SYMBOL_EYE_OPEN, dd_pages, 3, dd_build, NULL, NULL, NULL };
-
 /* ---- LEVEL ------------------------------------------------------------ */
 static const char *const lv_pages[] = { "BUBBLE", "AXES", "CLINO" };
 static void lvl_build(lv_obj_t *p, uint8_t i)

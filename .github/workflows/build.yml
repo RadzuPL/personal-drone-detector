@@ -48,6 +48,8 @@ jobs:
         run: cmake -S sim -B build-sim && cmake --build build-sim -j
       - name: Unit tests (NMEA parser)
         run: ./build-sim/test_gnss
+      - name: Unit tests (Remote ID decoder)
+        run: ./build-sim/test_rid
       - name: Run UI simulator
         run: mkdir -p out && ./build-sim/ui_sim out
       - uses: actions/upload-artifact@v4
