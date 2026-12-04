@@ -46,6 +46,11 @@ void settings_set_theme(int index);
 bool qp_is_open(void);
 bool shell_in_app(void);
 void settings_set_demo(bool on);
+void settings_set_net(net_mode_t mode);
+extern int sim_cfg_reload;
+bool hal_cfg_get_u8(const char *key, uint8_t *out);
+void hal_cfg_set_u8(const char *key, uint8_t v);
+int ui_theme_index(void);
 
 static lv_color_t s_fb[W * H];
 static const char *s_out = "out";
@@ -328,6 +333,34 @@ int main(int argc, char **argv)
         ui_debug_open_app(-1, 0);
         run_ms(400);
         shot("67_home_all_apps");
+    }
+
+    printf("[net]\n");
+    {
+        int si = ui_app_count() - 1;
+        settings_set_net(2);
+        ui_debug_open_app(si, 1);
+        run_ms(1200);
+        shot("70_net_hotspot");
+        CHECK(g_state.net_connected, "hotspot reported up");
+        settings_set_net(1);
+        run_ms(1200);
+        shot("71_net_client");
+        ui_debug_open_quick_panel(true);
+        run_ms(600);
+        shot("72_net_quick_panel");
+        ui_debug_open_quick_panel(false);
+        /* web page wrote a new theme into storage */
+        hal_cfg_set_u8("theme", 2);
+        sim_cfg_reload = 1;
+        run_ms(700);
+        CHECK(ui_theme_index() == 2, "settings reloaded after web change");
+        shot("73_net_web_reload");
+        hal_cfg_set_u8("theme", 0);
+        sim_cfg_reload = 1;
+        settings_set_net(0);
+        run_ms(700);
+        ui_debug_open_app(-1, 0);
     }
 
     printf("[apps]\n");

@@ -13,6 +13,20 @@ extern "C" {
 void hal_backlight_set(uint8_t percent);
 int  hal_battery_mv(void);            /* -1 = unknown */
 void hal_power_off(void);
+/* Networking (Wi-Fi client / hotspot + web config). Mode as net_mode_t. */
+typedef struct {
+    bool connected;
+    char ip[16];
+    char ssid[33];
+    char pass[24];      /* hotspot password, empty in client mode */
+    int8_t rssi;
+    uint8_t clients;
+} hal_net_info_t;
+void hal_net_set(int mode);
+void hal_net_info(hal_net_info_t *out);
+/* True once after the web page changed settings in storage. */
+bool hal_cfg_reload_pending(void);
+
 /* Remote ID receiver radios (Wi-Fi promiscuous + BLE scan) on/off. */
 void hal_rid_radio(bool on);
 

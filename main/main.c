@@ -12,6 +12,7 @@
 #include "app_state.h"
 #include "gnss.h"
 #include "imu.h"
+#include "net.h"
 #include "ui.h"
 
 static const char *TAG = "main";
@@ -68,6 +69,8 @@ void app_main(void)
     const esp_app_desc_t *app = esp_app_get_description();
     ESP_LOGI(TAG, "firmware %s", app->version);
     ui_set_version(app->version);
+
+    net_init(app->version);   /* before the UI: it restores the saved network mode */
 
     bsp_lvgl_lock(0);
     ui_start(disp, false);

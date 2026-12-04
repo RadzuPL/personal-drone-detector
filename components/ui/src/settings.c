@@ -68,8 +68,8 @@ void settings_set_rid(bool on)
 
 void settings_set_net(net_mode_t m)
 {
-    /* Stage 6 wires this to esp_wifi (STA / SoftAP + web config). */
     g_state.net_mode = m;
     g_state.net_connected = false;
     hal_cfg_set_u8("net", (uint8_t)m);
+    hal_net_set((int)m);
 }

@@ -5,8 +5,9 @@
  *  - NimBLE passive scan; with extended advertising enabled it scans both
  *    1M (BT4 legacy + BT5 extended) and Coded PHY (BT5 long range).
  *
- * Untested on hardware so far (see README). Station mode in stage 6 will
- * have to pin the channel while connected; hopping is paused then.
+ * Untested on hardware so far (see README). While the hotspot runs or the
+ * Wi-Fi client is associated, hopping pauses and the receiver listens on
+ * that channel only (the hotspot uses 6, the NAN channel).
  */
 #include <string.h>
 #include "esp_log.h"
@@ -37,12 +38,26 @@ static void promisc_cb(void *buf, wifi_promiscuous_pkt_type_t type)
     rid_parse_wifi(p->payload, len, (int8_t)p->rx_ctrl.rssi);
 }
 
+static bool channel_pinned(void)
+{
+    wifi_mode_t m;
+    if (esp_wifi_get_mode(&m) != ESP_OK) return false;
+    if (m == WIFI_MODE_AP || m == WIFI_MODE_APSTA) return true;
+    wifi_ap_record_t ap;
+    return esp_wifi_sta_get_ap_info(&ap) == ESP_OK;   /* associated */
+}
+
 static void hop_task(void *arg)
 {
     static const struct { uint8_t ch; uint16_t ms; } plan[] = { { 6, 600 }, { 1, 150 }, { 6, 600 }, { 11, 150 } };
     int i = 0;
     for (;;) {
-        if (s_on && s_wifi_ok) {
+        if (s_on && s_wifi_ok && channel_pinned()) {
+            /* hotspot or client link up: stay on its channel */
+            uint8_t ch; wifi_second_chan_t sc;
+            if (esp_wifi_get_channel(&ch, &sc) == ESP_OK) rid_set_channel(ch);
+            vTaskDelay(pdMS_TO_TICKS(500));
+        } else if (s_on && s_wifi_ok) {
             esp_wifi_set_channel(plan[i].ch, WIFI_SECOND_CHAN_NONE);
             rid_set_channel(plan[i].ch);
             vTaskDelay(pdMS_TO_TICKS(plan[i].ms));

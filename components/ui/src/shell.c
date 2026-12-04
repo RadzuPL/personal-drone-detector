@@ -5,6 +5,7 @@
  */
 #include <stdio.h>
 #include "ui_internal.h"
+#include "hal.h"
 #include "gnss.h"
 
 static lv_obj_t *s_scr;
@@ -45,6 +46,17 @@ static void status_update(lv_timer_t *t)
     char left[40];
     gnss_sync();
     rid_service_tick();
+    {
+        hal_net_info_t ni;
+        hal_net_info(&ni);
+        g_state.net_connected = g_state.net_mode != NET_OFF && ni.connected;
+        if (hal_cfg_reload_pending()) {   /* settings changed from the web page */
+            settings_load();
+            hal_backlight_set(settings_brightness());
+            qp_sync();
+            shell_toast("CONFIG FROM WEB");
+        }
+    }
     if (s_app >= 0) {
         const ui_app_t *a = ui_apps[s_app];
         if (a->page_count > 1)

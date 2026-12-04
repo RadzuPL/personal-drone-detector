@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPL//OS DD-1 config</title>
+<style>
+:root{--bg:#05070d;--fg:#d6f8ff;--pri:#00e5ff;--sec:#ff2bd6;--dim:#4a6a78}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:520px;margin:auto;padding:16px}
+h1{color:var(--pri);font-size:18px;letter-spacing:2px;border-bottom:1px solid var(--pri);padding-bottom:6px}
+h1 span{color:var(--sec)}
+h2{color:var(--sec);font-size:14px;letter-spacing:2px;margin:22px 0 8px}
+h2:before{content:"// "}
+section{border:1px solid var(--dim);padding:12px}
+label{display:block;margin:8px 0 2px;color:var(--dim);font-size:12px;text-transform:uppercase}
+input,select{width:100%;background:#0b1220;color:var(--fg);border:1px solid var(--pri);padding:8px;font:inherit}
+input[type=checkbox]{width:auto;margin-right:8px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{margin-top:12px;width:100%;background:transparent;color:var(--pri);border:1px solid var(--pri);padding:10px;font:inherit;letter-spacing:2px;cursor:pointer}
+button:hover{background:var(--pri);color:var(--bg)}
+#st{white-space:pre;color:var(--pri);font-size:13px}
+#msg{color:var(--sec);min-height:1.4em;margin-top:8px}
+progress{width:100%;margin-top:8px;accent-color:var(--sec)}
+small{color:var(--dim)}
+</style></head><body><main>
+<h1>CYBERPOL SYSTEMS <span>// DD-1 SKYWATCH</span></h1>
+<h2>STATUS</h2><section><div id="st">loading...</div></section>
+
+<h2>DEVICE</h2><section>
+<label>Theme</label><select id="theme">
+<option value="0">NEON (cyan / magenta)</option><option value="1">HAZARD (black / yellow)</option>
+<option value="2">TERMINAL (green)</option><option value="3">AMBER CRT</option><option value="4">BLOODLINE</option></select>
+<label>Brightness <span id="bv"></span></label><input id="bright" type="range" min="5" max="100">
+<label><input id="rid" type="checkbox">Remote ID receiver</label>
+<label><input id="demo" type="checkbox">Demo drones (LARP)</label>
+<button onclick="saveDev()">APPLY</button></section>
+
+<h2>WI-FI CLIENT</h2><section>
+<label>Network (SSID)</label><input id="sta_ssid" maxlength="32" autocomplete="off">
+<label>Password</label><input id="sta_pass" type="password" maxlength="63" placeholder="unchanged if empty">
+<label>Hotspot password (8-20 chars)</label><input id="ap_pass" type="password" maxlength="20" placeholder="unchanged if empty">
+<button onclick="saveNet()">SAVE NETWORK</button>
+<small>Switch the device to CLIENT in the pull-down bar to join this network.</small></section>
+
+<h2>FIRMWARE UPDATE</h2><section>
+<label>Application image (personal-drone-detector.bin, not *-merged.bin)</label>
+<input id="fw" type="file" accept=".bin">
+<button onclick="ota()">UPLOAD + REBOOT</button><progress id="pg" value="0" max="100" hidden></progress></section>
+<div id="msg"></div>
+</main><script>
+const $=id=>document.getElementById(id);const MODES=["OFF","CLIENT","HOTSPOT"];
+function msg(t){$("msg").textContent=t}
+async function load(){try{const s=await (await fetch("/api/status")).json();
+$("st").textContent=`FIRMWARE  ${s.fw} (${s.part})\nNETWORK   ${MODES[s.mode]} ${s.ssid} ${s.ip}${s.mode==1?" "+s.rssi+" dBm":""}\nUPTIME    ${s.uptime} s\nHEAP      ${s.heap} B`;
+if(!load.done){$("theme").value=s.theme;$("bright").value=s.bright;$("bv").textContent=s.bright+"%";
+$("rid").checked=!!s.rid;$("demo").checked=!!s.demo;$("sta_ssid").value=s.sta_ssid;load.done=1}}catch(e){$("st").textContent="device not reachable"}}
+$("bright").oninput=e=>$("bv").textContent=e.target.value+"%";
+async function post(body){const r=await fetch("/api/config",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});return r.ok}
+async function saveDev(){const p=new URLSearchParams({theme:$("theme").value,bright:$("bright").value,rid:$("rid").checked?1:0,demo:$("demo").checked?1:0});
+msg(await post(p)?"applied":"error")}
+async function saveNet(){const p=new URLSearchParams();p.set("sta_ssid",$("sta_ssid").value);
+if($("sta_pass").value)p.set("sta_pass",$("sta_pass").value);
+const ap=$("ap_pass").value;if(ap){if(ap.length<8){msg("hotspot password: min 8 chars");return}p.set("ap_pass",ap)}
+msg(await post(p)?"saved":"error")}
+function ota(){const f=$("fw").files[0];if(!f){msg("choose a .bin");return}
+const x=new XMLHttpRequest();x.open("POST","/ota");$("pg").hidden=false;
+x.upload.onprogress=e=>{if(e.lengthComputable)$("pg").value=e.loaded*100/e.total};
+x.onload=()=>msg(x.status==200?"uploaded, device reboots...":"failed: "+x.responseText);
+x.onerror=()=>msg("upload failed");x.send(f)}
+load();setInterval(load,3000);
+</script></body></html>

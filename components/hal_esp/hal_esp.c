@@ -2,6 +2,8 @@
 #include "hal.h"
 #include "bsp_board.h"
 #include "rid.h"
+#include "net.h"
+#include <string.h>
 #include "nvs.h"
 
 static nvs_handle_t s_nvs;
@@ -44,3 +46,20 @@ void hal_cfg_set_i32(const char *key, int32_t v)
     nvs_set_i32(s_nvs, key, v);
     nvs_commit(s_nvs);
 }
+
+void hal_net_set(int mode) { net_set_mode((net_mode_e)mode); }
+
+void hal_net_info(hal_net_info_t *o)
+{
+    net_info_t n;
+    net_get_info(&n);
+    memset(o, 0, sizeof(*o));
+    o->connected = n.connected;
+    memcpy(o->ip, n.ip, sizeof o->ip);
+    memcpy(o->ssid, n.ssid, sizeof o->ssid);
+    memcpy(o->pass, n.pass, sizeof o->pass);
+    o->rssi = n.rssi;
+    o->clients = n.clients;
+}
+
+bool hal_cfg_reload_pending(void) { return net_take_cfg_dirty(); }
