@@ -1,0 +1,30 @@
+/* hal.h on the real board: backlight / battery / power via ws_bsp, settings in NVS. */
+#include "hal.h"
+#include "bsp_board.h"
+#include "nvs.h"
+
+static nvs_handle_t s_nvs;
+
+static bool nvs_ready(void)
+{
+    if (s_nvs) return true;
+    return nvs_open("ui", NVS_READWRITE, &s_nvs) == ESP_OK;
+}
+
+void hal_backlight_set(uint8_t p) { bsp_backlight_set(p); }
+int hal_battery_mv(void) { return bsp_battery_mv(); }
+void hal_power_off(void) { bsp_power_off(); }
+
+bool hal_cfg_get_u8(const char *key, uint8_t *out)
+{
+    return nvs_ready() && nvs_get_u8(s_nvs, key, out) == ESP_OK;
+}
+
+void hal_cfg_set_u8(const char *key, uint8_t v)
+{
+    uint8_t cur;
+    if (!nvs_ready()) return;
+    if (nvs_get_u8(s_nvs, key, &cur) == ESP_OK && cur == v) return;   /* spare the flash */
+    nvs_set_u8(s_nvs, key, v);
+    nvs_commit(s_nvs);
+}
