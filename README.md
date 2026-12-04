@@ -185,7 +185,7 @@ cmake -S sim -B build-sim && cmake --build build-sim -j
 
 CI (GitHub Actions) buduje firmware w kontenerze `espressif/idf:v5.3.2` i wrzuca artefakt `firmware` (w tym `personal-drone-detector-merged.bin` do wgrania od adresu `0x0`, np. `esptool.py --chip esp32s3 write_flash 0x0 personal-drone-detector-merged.bin`), oraz uruchamia symulator i publikuje zrzuty ekranu.
 
-**Release:** każdy merge do `main` robi automatycznie tag i release z podbitą wersją patch (`v0.1.0`, `v0.1.1`, …) z dwoma plikami: `pdd-vX.Y.Z-ota.bin` (aktualizacja przez stronę urządzenia) i `pdd-vX.Y.Z-usb-full-0x0.bin` (pełny obraz kablem od `0x0`; tylko pierwszy raz albo na ratunek). Wcześniejsze wydania (do v0.1.10) mają stare nazwy: `personal-drone-detector.bin` = OTA, `*-merged.bin` = USB. Minor/major podbijasz ręcznym tagiem (np. `v0.2.0`), kolejne merge liczą od niego.
+**Release:** każdy merge do `main` robi automatycznie tag i release z podbitą wersją patch (`v0.1.0`, `v0.1.1`, …) z dwoma plikami: `pdd-vX.Y.Z-ota.bin` (aktualizacja przez stronę urządzenia) i `pdd-vX.Y.Z-usb-full-0x0.bin` (pełny obraz kablem od `0x0`; tylko pierwszy raz albo na ratunek). Wcześniejsze wydania (do v0.1.9) mają stare nazwy: `personal-drone-detector.bin` = OTA, `*-merged.bin` = USB. Minor/major podbijasz ręcznym tagiem (np. `v0.2.0`), kolejne merge liczą od niego.
 
 ## Stan
 
