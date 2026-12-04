@@ -12,6 +12,8 @@
 #include "app_state.h"
 #include "gnss.h"
 #include "rid.h"
+#include "imu.h"
+#include <math.h>
 
 #define UI_SIM_TABLE_Y (20 + 14 + 80 + 80 + 18 + 6)   /* status + radar + header + half row */
 
@@ -24,6 +26,22 @@ static uint32_t sim_clock(void) { return lv_tick_get(); }
 static int s_gnss_t;
 static bool s_gnss_on = true;
 static void gnss_timer(lv_timer_t *t) { if (s_gnss_on) sim_gnss_second(s_gnss_t++); }
+
+/* IMU: flat with a slow wobble, or upright tilted by s_imu_edge degrees */
+static int s_imu_mode;          /* 0 flat, 1 upright, 2 silent */
+static float s_imu_edge = 12.5f;
+static void imu_timer(lv_timer_t *t)
+{
+    const float d2r = 3.14159265f / 180;
+    float k = lv_tick_get() / 1000.0f;
+    if (s_imu_mode == 0) {
+        float r = (2.4f + 0.3f * sinf(k)) * d2r, p = (-1.1f + 0.2f * cosf(k * 0.7f)) * d2r;
+        imu_feed(-sinf(r), -sinf(p), cosf(r) * cosf(p));
+    } else if (s_imu_mode == 1) {
+        float e = s_imu_edge * d2r;
+        imu_feed(-sinf(e), cosf(e), 0.02f);
+    }
+}
 void settings_set_theme(int index);
 bool qp_is_open(void);
 bool shell_in_app(void);
@@ -157,6 +175,8 @@ int main(int argc, char **argv)
     /* fake live data: GNSS through the real NMEA parser, battery direct */
     gnss_set_clock(sim_clock);
     rid_set_clock(sim_clock);
+    imu_set_clock(sim_clock);
+    lv_timer_create(imu_timer, 20, NULL);
     lv_timer_create(gnss_timer, 1000, NULL);
     g_state.bat_mv = 3870; g_state.bat_pct = 72;
 
@@ -252,6 +272,33 @@ int main(int argc, char **argv)
     CHECK(g_state.drones_seen == 0, "demo off removes demo targets");
     settings_set_demo(true);
     ui_debug_open_app(-1, 0);
+
+    printf("[level]\n");
+    {
+        int li = 2;   /* LEVEL is the third launcher entry */
+        ui_debug_open_app(li, 0);
+        run_ms(1500);
+        shot("50_level_bubble");
+        imu_data_t d;
+        imu_get(&d);
+        CHECK(d.ok && d.roll_deg > 1.5f && d.roll_deg < 3.5f, "imu roll follows feed");
+        ui_debug_open_app(li, 1);
+        run_ms(800);
+        shot("51_level_axes");
+        s_imu_mode = 1;
+        ui_debug_open_app(li, 2);
+        run_ms(1500);
+        shot("52_level_clino");
+        imu_get(&d);
+        CHECK(fabsf(d.edge_deg - 12.5f) < 0.3f, "inclinometer angle");
+        s_imu_mode = 2;
+        run_ms(800);
+        shot("53_level_nosensor");
+        imu_get(&d);
+        CHECK(!d.ok, "imu goes stale without data");
+        s_imu_mode = 0;
+        ui_debug_open_app(-1, 0);
+    }
 
     printf("[apps]\n");
     for (int a = 0; a < ui_app_count(); a++) {

@@ -66,6 +66,7 @@ uint8_t settings_brightness(void);
 void settings_set_demo(bool on);
 void settings_set_rid(bool on);
 void settings_set_net(net_mode_t mode);
+void settings_save_imu_zero(void);
 const char *settings_net_name(net_mode_t mode);
 const char *ui_version(void);
 
