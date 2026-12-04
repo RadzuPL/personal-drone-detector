@@ -68,3 +68,4 @@ extern lv_style_t ui_st_mono_alert; /* alert, small mono                  */
 extern lv_style_t ui_st_mono_ok;    /* ok, small mono                     */
 extern lv_style_t ui_st_line_dim;   /* lv_line colour only, dim           */
 extern lv_style_t ui_st_line_pri;   /* lv_line colour only, primary       */
+extern lv_style_t ui_st_line_sec;   /* lv_line colour only, secondary     */

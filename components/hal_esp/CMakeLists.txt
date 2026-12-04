@@ -4,4 +4,4 @@
 # ui on the link line.
 idf_component_register(SRCS "hal_esp.c"
                        PRIV_INCLUDE_DIRS "../ui/include"
-                       PRIV_REQUIRES ws_bsp nvs_flash)
+                       PRIV_REQUIRES ws_bsp nvs_flash rid)

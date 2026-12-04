@@ -47,6 +47,11 @@ void qp_drag_to(lv_coord_t bottom_y);   /* follow finger: panel bottom edge */
 void qp_settle(bool open);             /* animate to open/closed           */
 void qp_sync(void);                    /* refresh toggles from settings    */
 
+/* ---- Remote ID service (runs on the shell's 500 ms timer) ------------- */
+void rid_service_tick(void);
+/* Radar centre: own GNSS position, else the demo default. True = real fix. */
+bool rid_service_center(double *lat, double *lon);
+
 /* ---- Gestures ---------------------------------------------------------- */
 void gesture_init(void);
 

@@ -108,7 +108,15 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 - **Nie wykrywa** dronów bez RID (starsze, DIY, „legacy”), ani nie dekoduje DJI DroneID/OcuSync — to wymaga SDR, nie ESP32.
 - Zasięg zależy od nadajnika i anteny PCB płytki: orientacyjnie setki metrów dla BLE i więcej dla Wi-Fi w otwartym terenie. Zmierzymy na sprzęcie.
 - Wi-Fi jest jedno: skan RID (kanały 1/6/11, przełączanie) i tryb klienta Wi-Fi będą się dzielić radiem. Hotspot na stałym kanale 6 pogodzi się z NAN najlepiej.
-- **Tryb DEMO** dokłada fikcyjne drony (domyślnie włączony — to rekwizyt). Wyraźnie oznaczony w belce.
+- **Tryb DEMO** dokłada fikcyjne drony (domyślnie włączony — to rekwizyt). Ich ID zawierają „SIM”, w szczegółach link to „DEMO”. Ramki demo przechodzą przez ten sam enkoder i dekoder co prawdziwe, więc demo testuje cały stos.
+
+### Jak działa odbiornik (`components/rid`)
+
+- `rid_core.c` — dekoder wiadomości 25 B (Basic ID, Location, Self ID, System, Operator ID, Message Pack) według układu z opendroneid-core-c, parsery transportów: BLE service data UUID 0xFFFA, beacon z vendor IE `FA:0B:BC`/0x0D, NAN action frame z service ID `88 69 19 9D 92 09`. Tabela 16 statków, aktywny = słyszany w ostatnich 30 s, najstarszy wypada przy przepełnieniu.
+- Ten sam dron nadający po Wi-Fi i BLE ma zwykle dwa różne adresy MAC — wpisy są scalane po identycznym UAS ID.
+- `rid_radio_esp.c` — Wi-Fi promiscuous (tylko ramki management), skakanie 6 → 1 → 6 → 11 z dłuższym postojem na 6 (kanał NAN); NimBLE pasywny skan extended na 1M i Coded PHY (BT5 long range), z fallbackiem na samo 1M. **Nie testowane jeszcze na płytce.**
+- Strony apki: **RADAR** (północ u góry, 3 kręgi, auto zakres 150 m–15 km, opis skali poza kręgiem, tap w radar przełącza zakres AUTO/ręczny; dron = kwadrat, operator = kółko, linia między nimi, pusty kwadrat = poza skalą, okrągły = EMERGENCY; w rogach liczba satelitów i dokładność), tabela aktywnych celów (tap = wszystkie pola), **LOG** (wszystkie widziane w sesji, czas, max wysokość, najmniejsza odległość), **RX** (licznik ramek na transport, klatki/s, kanał, przełączniki RX i DEMO).
+- Bez fixa GPS radar jest centrowany na domyślnym punkcie (Warszawa) i odległości liczy się tylko dla celów demo.
 
 ## Plan etapów
 
@@ -116,7 +124,7 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 |---|---|---|---|
 | 1 | **Szkielet** | BSP, LVGL, boot, launcher, gesty, belka, motywy, ustawienia w NVS, logo Cyberpol, symulator, CI | ✅ |
 | 2 | **GNSS** | parser NMEA (GGA/RMC/GSA/GSV + u-blox PUBX,00 z dokładnością), task UART1, apka: sky plot, SNR, licznik rowerowy, pozycja; sats + dokładność w statusie | ✅ |
-| 3 | **Drone Detector** | odbiornik RID (Wi-Fi promiscuous + NimBLE, opendroneid-core-c), radar z kręgami i skalą, tabela, szczegóły, log, tryb demo | ⏳ |
+| 3 | **Drone Detector** | odbiornik RID (Wi-Fi promiscuous + NimBLE, opendroneid-core-c), radar z kręgami i skalą, tabela, szczegóły, log, tryb demo | ✅ |
 | 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ⏳ |
 | 5 | **Apki LARP** | Kopiowanie danych, Dekoder, + pomysły: ICE Breaker, Netwatch scan, Biomonitor, Hasło/terminal | ⏳ |
 | 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (SSID, motyw, czasy w apkach LARP), OTA | ⏳ |

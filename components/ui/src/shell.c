@@ -44,6 +44,7 @@ static void status_update(lv_timer_t *t)
 {
     char left[40];
     gnss_sync();
+    rid_service_tick();
     if (s_app >= 0) {
         const ui_app_t *a = ui_apps[s_app];
         if (a->page_count > 1)

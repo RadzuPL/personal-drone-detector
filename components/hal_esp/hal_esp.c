@@ -1,6 +1,7 @@
 /* hal.h on the real board: backlight / battery / power via ws_bsp, settings in NVS. */
 #include "hal.h"
 #include "bsp_board.h"
+#include "rid.h"
 #include "nvs.h"
 
 static nvs_handle_t s_nvs;
@@ -14,6 +15,7 @@ static bool nvs_ready(void)
 void hal_backlight_set(uint8_t p) { bsp_backlight_set(p); }
 int hal_battery_mv(void) { return bsp_battery_mv(); }
 void hal_power_off(void) { bsp_power_off(); }
+void hal_rid_radio(bool on) { rid_radio_enable(on); }
 
 bool hal_cfg_get_u8(const char *key, uint8_t *out)
 {

@@ -11,6 +11,9 @@
 #include "ui.h"
 #include "app_state.h"
 #include "gnss.h"
+#include "rid.h"
+
+#define UI_SIM_TABLE_Y (20 + 14 + 80 + 80 + 18 + 6)   /* status + radar + header + half row */
 
 #define W 240
 #define H 320
@@ -24,6 +27,7 @@ static void gnss_timer(lv_timer_t *t) { if (s_gnss_on) sim_gnss_second(s_gnss_t+
 void settings_set_theme(int index);
 bool qp_is_open(void);
 bool shell_in_app(void);
+void settings_set_demo(bool on);
 
 static lv_color_t s_fb[W * H];
 static const char *s_out = "out";
@@ -152,8 +156,9 @@ int main(int argc, char **argv)
 
     /* fake live data: GNSS through the real NMEA parser, battery direct */
     gnss_set_clock(sim_clock);
+    rid_set_clock(sim_clock);
     lv_timer_create(gnss_timer, 1000, NULL);
-    g_state.bat_mv = 3870; g_state.bat_pct = 72; g_state.drones_seen = 3;
+    g_state.bat_mv = 3870; g_state.bat_pct = 72;
 
     ui_set_version("0.1.0-sim");
     ui_start(disp, false);
@@ -211,6 +216,41 @@ int main(int argc, char **argv)
         CHECK(!d.link, "gnss link times out without data");
     }
     s_gnss_on = true;
+    ui_debug_open_app(-1, 0);
+
+    printf("[drones]\n");
+    ui_debug_open_app(0, 0);
+    run_ms(3000);
+    shot("40_drones_radar");
+    CHECK(g_state.drones_seen == 4, "demo fleet: 4 active targets");
+    CHECK(g_state.rid_scan, "receiver on by default");
+    {
+        uint32_t top0 = lv_obj_get_child_cnt(lv_layer_top());
+        tap(60, UI_SIM_TABLE_Y);   /* first table row */
+        run_ms(600);
+        CHECK(lv_obj_get_child_cnt(lv_layer_top()) == top0 + 1, "tap on table row opens details");
+        shot("41_drones_detail");
+        drag(200, 160, 40, 160, 200);
+        run_ms(300);
+        CHECK(lv_obj_get_child_cnt(lv_layer_top()) == top0 + 1, "swipe on details does not switch page");
+        tap(220, 36);              /* close button */
+        run_ms(300);
+        CHECK(lv_obj_get_child_cnt(lv_layer_top()) == top0, "close button closes details");
+        ui_debug_drone_detail(3);
+        run_ms(300);
+        shot("42_drones_detail_emergency");
+        ui_debug_open_app(0, 1);   /* leaving the page closes details too */
+        CHECK(lv_obj_get_child_cnt(lv_layer_top()) == top0, "details closed on app switch");
+    }
+    run_ms(1200);
+    shot("43_drones_log");
+    ui_debug_open_app(0, 2);
+    run_ms(2500);
+    shot("44_drones_rx");
+    settings_set_demo(false);
+    run_ms(1200);
+    CHECK(g_state.drones_seen == 0, "demo off removes demo targets");
+    settings_set_demo(true);
     ui_debug_open_app(-1, 0);
 
     printf("[apps]\n");

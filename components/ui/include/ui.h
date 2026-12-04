@@ -19,6 +19,7 @@ void ui_set_version(const char *version);
 /* Simulator / test hooks */
 void ui_debug_open_app(int index, int page);
 void ui_debug_open_quick_panel(bool open);
+void ui_debug_drone_detail(int n);   /* DRONES: details of the n-th active target */
 int  ui_app_count(void);
 
 #ifdef __cplusplus

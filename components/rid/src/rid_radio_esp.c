@@ -1,0 +1,178 @@
+/*
+ * Radio front-end for the Remote ID receiver (ESP32-S3):
+ *  - Wi-Fi in promiscuous mode, management frames only, hopping 1/6/11
+ *    with most of the time on 6 (NAN discovery channel, most beacons).
+ *  - NimBLE passive scan; with extended advertising enabled it scans both
+ *    1M (BT4 legacy + BT5 extended) and Coded PHY (BT5 long range).
+ *
+ * Untested on hardware so far (see README). Station mode in stage 6 will
+ * have to pin the channel while connected; hopping is paused then.
+ */
+#include <string.h>
+#include "esp_log.h"
+#include "esp_wifi.h"
+#include "esp_event.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "nimble/nimble_port.h"
+#include "nimble/nimble_port_freertos.h"
+#include "host/ble_hs.h"
+#include "host/util/util.h"
+#include "rid.h"
+
+static const char *TAG = "rid";
+
+static volatile bool s_on;
+static bool s_wifi_ok, s_ble_ok, s_ble_synced, s_ble_scanning;
+static TaskHandle_t s_hop_task;
+
+/* ------------------------------------------------------------------ Wi-Fi */
+
+static void promisc_cb(void *buf, wifi_promiscuous_pkt_type_t type)
+{
+    if (type != WIFI_PKT_MGMT || !s_on) return;
+    const wifi_promiscuous_pkt_t *p = buf;
+    int len = p->rx_ctrl.sig_len - 4;   /* strip FCS */
+    if (len <= 0) return;
+    rid_parse_wifi(p->payload, len, (int8_t)p->rx_ctrl.rssi);
+}
+
+static void hop_task(void *arg)
+{
+    static const struct { uint8_t ch; uint16_t ms; } plan[] = { { 6, 600 }, { 1, 150 }, { 6, 600 }, { 11, 150 } };
+    int i = 0;
+    for (;;) {
+        if (s_on && s_wifi_ok) {
+            esp_wifi_set_channel(plan[i].ch, WIFI_SECOND_CHAN_NONE);
+            rid_set_channel(plan[i].ch);
+            vTaskDelay(pdMS_TO_TICKS(plan[i].ms));
+            i = (i + 1) % (int)(sizeof(plan) / sizeof(plan[0]));
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(500));
+        }
+    }
+}
+
+static void wifi_init(void)
+{
+    esp_err_t e = esp_event_loop_create_default();
+    if (e != ESP_OK && e != ESP_ERR_INVALID_STATE) { ESP_LOGE(TAG, "event loop: %s", esp_err_to_name(e)); return; }
+
+    wifi_mode_t mode;
+    if (esp_wifi_get_mode(&mode) == ESP_ERR_WIFI_NOT_INIT) {
+        wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+        if ((e = esp_wifi_init(&cfg)) != ESP_OK) { ESP_LOGE(TAG, "wifi init: %s", esp_err_to_name(e)); return; }
+        esp_wifi_set_storage(WIFI_STORAGE_RAM);
+        esp_wifi_set_mode(WIFI_MODE_STA);
+        if ((e = esp_wifi_start()) != ESP_OK) { ESP_LOGE(TAG, "wifi start: %s", esp_err_to_name(e)); return; }
+    }
+    wifi_promiscuous_filter_t f = { .filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT };
+    esp_wifi_set_promiscuous_filter(&f);
+    esp_wifi_set_promiscuous_rx_cb(promisc_cb);
+    s_wifi_ok = true;
+    xTaskCreate(hop_task, "rid_hop", 2560, NULL, 4, &s_hop_task);
+}
+
+/* -------------------------------------------------------------------- BLE */
+
+static int gap_event(struct ble_gap_event *ev, void *arg)
+{
+    switch (ev->type) {
+#if MYNEWT_VAL(BLE_EXT_ADV)
+    case BLE_GAP_EVENT_EXT_DISC: {
+        const struct ble_gap_ext_disc_desc *d = &ev->ext_disc;
+        if (d->data_status != BLE_GAP_EXT_ADV_DATA_STATUS_COMPLETE) return 0;
+        uint8_t mac[6];
+        for (int i = 0; i < 6; i++) mac[i] = d->addr.val[5 - i];   /* NimBLE stores LSB first */
+        bool legacy = d->props & 0x10;                             /* HCI: legacy PDU bit */
+        rid_parse_ble_adv(mac, d->data, d->length_data, d->rssi, !legacy);
+        return 0;
+    }
+#else
+    case BLE_GAP_EVENT_DISC: {
+        uint8_t mac[6];
+        for (int i = 0; i < 6; i++) mac[i] = ev->disc.addr.val[5 - i];
+        rid_parse_ble_adv(mac, ev->disc.data, ev->disc.length_data, ev->disc.rssi, false);
+        return 0;
+    }
+#endif
+    case BLE_GAP_EVENT_DISC_COMPLETE:
+        s_ble_scanning = false;
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+static void ble_scan(bool on)
+{
+    if (!s_ble_synced) return;
+    if (!on) {
+        if (s_ble_scanning) ble_gap_disc_cancel();
+        s_ble_scanning = false;
+        return;
+    }
+    if (s_ble_scanning) return;
+    uint8_t own;
+    if (ble_hs_id_infer_auto(0, &own) != 0) return;
+    int rc;
+#if MYNEWT_VAL(BLE_EXT_ADV)
+    /* 100 ms interval, 50 ms window per PHY: leaves air time for Wi-Fi */
+    struct ble_gap_ext_disc_params p1m = { .itvl = 160, .window = 80, .passive = 1 };
+    struct ble_gap_ext_disc_params coded = { .itvl = 160, .window = 80, .passive = 1 };
+    rc = ble_gap_ext_disc(own, 0, 0, 0, 0, 0, &p1m, &coded, gap_event, NULL);
+    if (rc != 0)   /* controller refused Coded PHY scan: 1M only */
+        rc = ble_gap_ext_disc(own, 0, 0, 0, 0, 0, &p1m, NULL, gap_event, NULL);
+#else
+    struct ble_gap_disc_params p = { .itvl = 160, .window = 80, .passive = 1, .filter_duplicates = 0 };
+    rc = ble_gap_disc(own, BLE_HS_FOREVER, &p, gap_event, NULL);
+#endif
+    if (rc == 0) s_ble_scanning = true;
+    else ESP_LOGW(TAG, "BLE scan start rc=%d", rc);
+}
+
+static void on_sync(void)
+{
+    ble_hs_util_ensure_addr(0);
+    s_ble_synced = true;
+    ble_scan(s_on);
+}
+
+static void on_reset(int reason)
+{
+    s_ble_synced = s_ble_scanning = false;
+    ESP_LOGW(TAG, "NimBLE reset %d", reason);
+}
+
+static void host_task(void *arg)
+{
+    nimble_port_run();
+    nimble_port_freertos_deinit();
+}
+
+static void ble_init(void)
+{
+    esp_err_t e = nimble_port_init();
+    if (e != ESP_OK) { ESP_LOGE(TAG, "nimble init: %s", esp_err_to_name(e)); return; }
+    ble_hs_cfg.sync_cb = on_sync;
+    ble_hs_cfg.reset_cb = on_reset;
+    nimble_port_freertos_init(host_task);
+    s_ble_ok = true;
+}
+
+/* ------------------------------------------------------------------ public */
+
+void rid_radio_enable(bool on)
+{
+    static bool inited;
+    if (on && !inited) {
+        inited = true;
+        wifi_init();
+        ble_init();
+    }
+    if (!inited) return;
+    s_on = on;
+    if (s_wifi_ok) esp_wifi_set_promiscuous(on);
+    if (s_ble_ok) ble_scan(on);   /* called again from on_sync if not synced yet */
+    ESP_LOGI(TAG, "receiver %s (wifi %d, ble %d)", on ? "on" : "off", s_wifi_ok, s_ble_ok);
+}
