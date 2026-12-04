@@ -121,8 +121,8 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 ## Poziomica — jak to działa
 
 - QMI8658 na I2C0 (SDA 11, SCL 10), sam akcelerometr ±4 g, odczyt 50 Hz, filtr wykładniczy ~0,3 s. Adres 0x6B lub 0x6A wykrywany automatycznie.
-- Strony: **BUBBLE** (bąbel dwuosiowy, pełna skala ±10°, kręgi 1° i 5°, „LEVEL” poniżej 0,3°), **AXES** (dwie libelle, ±5°), **CLINO** (urządzenie postawione na krawędzi: pion, kąt, spadek w % i mm/m, HOLD).
-- **ZERO** zapisuje bieżące położenie jako poziom (w NVS, osobno dla leżenia i krawędzi), **CLR** kasuje. Zero większe niż 15° jest odrzucane jako pomyłka. **ROT** obraca montaż czujnika o 90° w prawo (zapisywane; domyślnie 90°, bo tak wyszło na pierwszej płytce) i kasuje zero.
+- Strony: **BUBBLE** (bąbel dwuosiowy, pełna skala ±10°, kręgi 1° i 5°, „LEVEL” poniżej 0,3°), **AXES** (dwie długie libelle przy krawędziach ekranu, ±5°, podziałka co 1°), **CLINO** (urządzenie postawione na krawędzi: pion, kąt, spadek w % i mm/m, HOLD).
+- **ZERO** zapisuje bieżące położenie jako poziom (w NVS, osobno dla leżenia i krawędzi), **CLR** kasuje. Zero większe niż 15° jest odrzucane jako pomyłka.
 - **Do sprawdzenia na płytce:** orientacja osi czujnika względem ekranu. Mapowanie jest w `components/imu/src/imu_qmi8658_esp.c` (`MAP_X/Y/Z`). Test: połóż płasko, podnieś prawą krawędź — bąbel ma iść w prawo, X ujemne.
 
 ## Apki LARP

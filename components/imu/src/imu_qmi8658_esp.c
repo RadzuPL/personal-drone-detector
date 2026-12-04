@@ -16,7 +16,7 @@ static const char *TAG = "imu";
  * default one quarter turn clockwise). On the first board (v0.1.8) up/down was
  * right and left/right was mirrored: the chip sits turned 180 deg about its
  * X axis relative to the screen, so Y and Z flip together (a real rotation,
- * not a mirror). The ROT button still turns this in 90 deg steps. */
+ * not a mirror). settings.c applies the fixed 90 deg mount on top. */
 #define MAP_X(sx, sy, sz) (sx)
 #define MAP_Y(sx, sy, sz) (-(sy))
 #define MAP_Z(sx, sy, sz) (-(sz))
