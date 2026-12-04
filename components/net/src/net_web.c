@@ -3,7 +3,7 @@
  *   GET  /             config page (web/index.html, embedded)
  *   GET  /api/status   JSON: firmware, network, device settings
  *   POST /api/config   urlencoded: theme, bright, demo, rid, sta_ssid, sta_pass, ap_pass
- *   POST /ota          raw application .bin (not the merged one)
+ *   POST /ota          raw application .bin (release: pdd-vX.Y.Z-ota.bin, not the usb-full image)
  * Device settings go to NVS namespace "ui" (same keys as the UI) and the UI
  * reloads them on its next tick (net_take_cfg_dirty).
  * No login: the page is reachable only on the hotspot (WPA2) or your own LAN.

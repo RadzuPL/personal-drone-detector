@@ -139,10 +139,10 @@ Czysto teatralne, nic nie robią naprawdę.
 
 - Tryby z belki (kafelek NET) albo SETUP > RADIO: **OFF**, **CLIENT** (dołącza do zapisanej sieci, ponawia co 5 s), **HOTSPOT** (`CPL-DD1-xxxx`, WPA2, kanał 6). Hasło hotspotu generuje się przy pierwszym użyciu i widać je na ekranie RADIO razem z kodem QR do dołączenia (przewiń niżej); kafelek NET pokazuje je też na chwilę po przełączeniu na HOTSPOT.
 - **Jak wejść na stronę / OTA:** SETUP > RADIO > HOTSPOT, zeskanuj QR albo wpisz SSID i PASS z ekranu, otwórz `http://192.168.4.1`. SSID i hasło sieci klienta wpisuje się na tej stronie (urządzenie nie ma klawiatury), potem na urządzeniu wybierz CLIENT.
-- Strona `http://192.168.4.1` (hotspot) albo `http://<IP>` (klient): status, motyw, jasność, RX Remote ID, demo, sieć klienta, hasło hotspotu, **aktualizacja firmware** (`personal-drone-detector.bin` z release, nie `*-merged.bin`). Zmiany ustawień urządzenie podchwytuje od razu („CONFIG FROM WEB”).
+- Strona `http://192.168.4.1` (hotspot) albo `http://<IP>` (klient): status, motyw, jasność, RX Remote ID, demo, sieć klienta, hasło hotspotu, **aktualizacja firmware** (`pdd-vX.Y.Z-ota.bin` z release, nie `*-usb-full-0x0.bin`). Zmiany ustawień urządzenie podchwytuje od razu („CONFIG FROM WEB”).
 - Strona nie ma logowania: dostęp ma tylko ktoś w hotspocie (WPA2) albo w Twojej sieci. Na LARP-a wystarczy, ale nie wystawiaj tego do internetu.
 - Gdy hotspot działa albo klient jest połączony, odbiornik Remote ID przestaje skakać po kanałach i słucha tylko na kanale łącza (hotspot = 6 = kanał NAN). BLE działa bez zmian.
-- **Zmiana tablicy partycji** (dwie partycje OTA po 6 MB): pierwszy raz po tej wersji wgraj `*-merged.bin` kablem od `0x0`, potem już można przez stronę.
+- **Zmiana tablicy partycji** (dwie partycje OTA po 6 MB): pierwszy raz po tej wersji wgraj `pdd-vX.Y.Z-usb-full-0x0.bin` kablem od `0x0`, potem już można przez stronę.
 - **Nie testowane na płytce:** cała część sieciowa.
 
 ## Zegar i oszczędzanie
@@ -185,7 +185,7 @@ cmake -S sim -B build-sim && cmake --build build-sim -j
 
 CI (GitHub Actions) buduje firmware w kontenerze `espressif/idf:v5.3.2` i wrzuca artefakt `firmware` (w tym `personal-drone-detector-merged.bin` do wgrania od adresu `0x0`, np. `esptool.py --chip esp32s3 write_flash 0x0 personal-drone-detector-merged.bin`), oraz uruchamia symulator i publikuje zrzuty ekranu.
 
-**Release:** każdy merge do `main` robi automatycznie tag i release z podbitą wersją patch (`v0.1.0`, `v0.1.1`, …) z gotowym `*-merged.bin`. Minor/major podbijasz ręcznym tagiem (np. `v0.2.0`), kolejne merge liczą od niego.
+**Release:** każdy merge do `main` robi automatycznie tag i release z podbitą wersją patch (`v0.1.0`, `v0.1.1`, …) z dwoma plikami: `pdd-vX.Y.Z-ota.bin` (aktualizacja przez stronę urządzenia) i `pdd-vX.Y.Z-usb-full-0x0.bin` (pełny obraz kablem od `0x0`; tylko pierwszy raz albo na ratunek). Wcześniejsze wydania (do v0.1.10) mają stare nazwy: `personal-drone-detector.bin` = OTA, `*-merged.bin` = USB. Minor/major podbijasz ręcznym tagiem (np. `v0.2.0`), kolejne merge liczą od niego.
 
 ## Stan
 
