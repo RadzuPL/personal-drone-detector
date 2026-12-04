@@ -174,7 +174,10 @@ void net_set_mode(net_mode_e m)
         if (esp_wifi_get_config(WIFI_IF_AP, &run) == ESP_OK && run.ap.ssid[0]) c = run;
         taskENTER_CRITICAL(&s_mux);
         snprintf(s_info.ssid, sizeof s_info.ssid, "%.*s", (int)sizeof c.ap.ssid, (char *)c.ap.ssid);
-        snprintf(s_info.pass, sizeof s_info.pass, "%.*s", (int)sizeof c.ap.password, (char *)c.ap.password);
+        size_t pl = strnlen((char *)c.ap.password, sizeof c.ap.password);   /* web allows 8-20 */
+        if (pl >= sizeof s_info.pass) pl = sizeof s_info.pass - 1;
+        memcpy(s_info.pass, c.ap.password, pl);
+        s_info.pass[pl] = 0;
         taskEXIT_CRITICAL(&s_mux);
         ESP_LOGI(TAG, "hotspot %s, ch %u, auth %d, pass %u chars", s_info.ssid, c.ap.channel, c.ap.authmode,
                  (unsigned)strlen(s_info.pass));
