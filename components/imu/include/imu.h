@@ -32,6 +32,13 @@ void imu_set_clock(uint32_t (*now_ms)(void));
 void imu_feed(float ax, float ay, float az);
 void imu_feed_temp(float c);
 
+/** Feed one sample in the driver's frame (after MAP_*): turned by the mount
+ *  rotation into the board frame. The ESP driver uses this. */
+void imu_feed_mounted(float ax, float ay, float az);
+/** Mount rotation in quarter turns clockwise (0..3), seen on the screen. */
+void imu_set_mount(uint8_t quarter_turns_cw);
+uint8_t imu_mount(void);
+
 /** Snapshot with zero offsets applied to roll/pitch/edge. */
 void imu_get(imu_data_t *out);
 

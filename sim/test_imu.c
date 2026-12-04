@@ -43,6 +43,19 @@ int main(void)
     imu_set_zero(4000, 0, 0);             /* 40 deg: rejected */
     imu_get_zero(&zr, &zp, &ze);
     NEAR(zr, 0, 0);
+    /* mount rotation, one clockwise quarter turn ((x, y) -> (y, -x)): a reading
+     * that showed "top edge down" now shows "right edge down" */
+    imu_set_mount(1);
+    for (int i = 0; i < 100; i++) { t += 20; imu_feed_mounted(0, -s, c); }
+    imu_get(&d);
+    NEAR(d.roll_deg, 5, 0.05); NEAR(d.pitch_deg, 0, 0.05);
+    imu_set_mount(2);
+    for (int i = 0; i < 100; i++) { t += 20; imu_feed_mounted(s, 0, c); }
+    imu_get(&d);
+    NEAR(d.roll_deg, 5, 0.05);
+    imu_set_mount(5);   /* masked to 1 */
+    if (imu_mount() != 1) { puts("FAIL mount mask"); fails++; }
+    imu_set_mount(0);
     t += 1000;
     imu_get(&d);
     if (d.ok) { puts("FAIL stale"); fails++; }

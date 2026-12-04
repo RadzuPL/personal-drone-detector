@@ -3,7 +3,8 @@
  *   BUBBLE  two-axis bullseye bubble, flat on the back
  *   AXES    two classic single-axis tube levels (X and Y)
  *   CLINO   inclinometer standing on an edge: plumb needle, angle, slope %, hold
- * ZERO stores the current position as level (persisted), CLR drops it.
+ * ZERO stores the current position as level (persisted), CLR drops it,
+ * ROT turns the sensor mounting by 90 deg clockwise (persisted).
  */
 #include <math.h>
 #include <stdio.h>
@@ -98,14 +99,27 @@ static void zero_clr_cb(lv_event_t *e)
     shell_toast("ZERO CLEARED");
 }
 
+static void rot_cb(lv_event_t *e)
+{
+    settings_step_imu_mount();
+    imu_zero_reset();          /* old zero was taken in the old frame */
+    settings_save_imu_zero();
+    char t[24];
+    snprintf(t, sizeof t, "SENSOR ROT %u", (unsigned)imu_mount() * 90);
+    shell_toast(t);
+}
+
 static void buttons(lv_obj_t *p, lv_event_cb_t zero)
 {
     lv_obj_t *b = ui_btn(p, "ZERO", zero, NULL);
-    lv_obj_set_size(b, 84, 28);
-    lv_obj_align(b, LV_ALIGN_BOTTOM_LEFT, 12, -6);
+    lv_obj_set_size(b, 70, 28);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_LEFT, 8, -6);
+    b = ui_btn(p, "ROT", rot_cb, NULL);
+    lv_obj_set_size(b, 70, 28);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -6);
     b = ui_btn(p, "CLR", zero_clr_cb, NULL);
-    lv_obj_set_size(b, 84, 28);
-    lv_obj_align(b, LV_ALIGN_BOTTOM_RIGHT, -12, -6);
+    lv_obj_set_size(b, 70, 28);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_RIGHT, -8, -6);
 }
 
 /* ------------------------------------------------------------- BUBBLE */

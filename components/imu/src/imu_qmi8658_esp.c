@@ -73,7 +73,7 @@ static void imu_task(void *arg)
             float sx = (int16_t)(b[2] | b[3] << 8) / LSB_PER_G;
             float sy = (int16_t)(b[4] | b[5] << 8) / LSB_PER_G;
             float sz = (int16_t)(b[6] | b[7] << 8) / LSB_PER_G;
-            imu_feed(MAP_X(sx, sy, sz), MAP_Y(sx, sy, sz), MAP_Z(sx, sy, sz));
+            imu_feed_mounted(MAP_X(sx, sy, sz), MAP_Y(sx, sy, sz), MAP_Z(sx, sy, sz));
             imu_feed_temp(t / 256.0f);
         } else if (++fails == 50) {
             ESP_LOGW(TAG, "no data for 1 s, re-initialising");

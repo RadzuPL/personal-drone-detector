@@ -261,7 +261,7 @@ static const uint16_t s_ranges[] = { 150, 300, 600, 1500, 3000, 6000, 15000 };  
 #define N_RANGES (int)(sizeof(s_ranges) / sizeof(s_ranges[0]))
 
 static struct {
-    lv_obj_t *root, *sat, *acc, *scope, *sweep, *scale, *mode, *nofix, *count, *list, *empty;
+    lv_obj_t *root, *sat, *acc, *scope, *sweep, *scale, *mode, *nofix, *count, *list, *empty, *demo;
     lv_obj_t *drone[ROWS], *dlbl[ROWS], *op[ROWS], *link[ROWS];
     row_t rows[ROWS];
 } R;
@@ -274,6 +274,19 @@ static uint16_t s_sweep_deg;
 static void scope_click(lv_event_t *e)
 {
     s_range_sel = s_range_sel + 1 >= N_RANGES ? -1 : s_range_sel + 1;
+}
+
+static void radar_demo_cb(lv_event_t *e)
+{
+    settings_set_demo(!g_state.demo_mode);
+    qp_sync();
+    shell_toast(g_state.demo_mode ? "DEMO TARGETS ON" : "DEMO TARGETS OFF");
+}
+
+static void radar_clear_cb(lv_event_t *e)
+{
+    rid_clear();
+    shell_toast("HISTORY CLEARED");
 }
 
 static void radar_build(lv_obj_t *p)
@@ -359,6 +372,14 @@ static void radar_build(lv_obj_t *p)
     R.count = ui_label(p, &ui_st_mono_sec, "");
     lv_obj_align(R.count, LV_ALIGN_TOP_RIGHT, -4, RCY - 8);
 
+    /* left of the scope: demo targets on/off, clear table + log */
+    R.demo = ui_btn(p, "DEMO", radar_demo_cb, NULL);
+    lv_obj_set_size(R.demo, 38, 22);
+    lv_obj_set_pos(R.demo, 1, RCY - 26);
+    lv_obj_t *clr = ui_btn(p, "CLR", radar_clear_cb, NULL);
+    lv_obj_set_size(clr, 38, 22);
+    lv_obj_set_pos(clr, 1, RCY + 2);
+
     /* table */
     lv_obj_t *hdr = ui_label(p, &ui_st_mono_dim, "# ID          DIST  ALT SPD");
     lv_obj_set_pos(hdr, 6, RCY + RR + 6);
@@ -426,6 +447,8 @@ static void radar_update(void)
     ui_label_printf(R.scale, "%s/RING\nR %s", ring, outer);
     lv_label_set_text(R.mode, s_range_sel < 0 ? "AUTO\nNORTH^" : "MAN\nNORTH^");
     ui_label_printf(R.count, "TGT\n%02d", act);
+    if (g_state.demo_mode) lv_obj_add_state(R.demo, LV_STATE_CHECKED);
+    else lv_obj_clear_state(R.demo, LV_STATE_CHECKED);
 
     /* markers + table */
     int k = 0;

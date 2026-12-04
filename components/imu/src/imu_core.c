@@ -46,6 +46,22 @@ void imu_feed(float ax, float ay, float az)
     UNLOCK();
 }
 
+static volatile uint8_t s_mount;
+
+void imu_set_mount(uint8_t q) { s_mount = q & 3; }
+uint8_t imu_mount(void) { return s_mount; }
+
+void imu_feed_mounted(float ax, float ay, float az)
+{
+    /* one clockwise quarter turn of the reading on screen: (x, y) -> (y, -x) */
+    for (uint8_t i = 0; i < s_mount; i++) {
+        float t = ax;
+        ax = ay;
+        ay = -t;
+    }
+    imu_feed(ax, ay, az);
+}
+
 void imu_feed_temp(float c) { LOCK(); s_temp = c; UNLOCK(); }
 
 static float wrap180(float a)
