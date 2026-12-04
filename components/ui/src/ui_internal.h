@@ -67,6 +67,9 @@ void settings_set_demo(bool on);
 void settings_set_rid(bool on);
 void settings_set_net(net_mode_t mode);
 void settings_save_imu_zero(void);
+void settings_set_sleep(uint8_t idx);      /* 0 never, 1 = 1 min, 2 = 5 min, 3 = 15 min */
+uint8_t settings_sleep_index(void);
+uint32_t settings_sleep_ms(void);          /* 0 = never */
 const char *settings_net_name(net_mode_t mode);
 const char *ui_version(void);
 

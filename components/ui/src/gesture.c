@@ -26,6 +26,7 @@ static int16_t s_sx, s_sy;
 static gstate_t s_g = G_IDLE;
 static zone_t s_zone;
 static bool s_sleeping;
+static uint32_t s_last_touch;
 
 void ui_input_feed(bool pressed, int16_t x, int16_t y)
 {
@@ -144,6 +145,9 @@ static void on_release(void)
 static void gesture_timer(lv_timer_t *t)
 {
     bool p = s_pressed;
+    if (p) s_last_touch = lv_tick_get();
+    uint32_t to = settings_sleep_ms();
+    if (!s_sleeping && to && lv_tick_elaps(s_last_touch) > to) ui_screen_sleep();
     if (s_sleeping) {
         if (p && !s_was_pressed) {
             s_sleeping = false;
@@ -162,5 +166,6 @@ static void gesture_timer(lv_timer_t *t)
 
 void gesture_init(void)
 {
+    s_last_touch = lv_tick_get();
     lv_timer_create(gesture_timer, 10, NULL);
 }

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include "ui_internal.h"
 #include "hal.h"
+#include "clock.h"
 
 extern const ui_app_t app_settings;
 
@@ -64,9 +65,16 @@ void ui_debug_open_quick_panel(bool open)
     set_bottom(open ? UI_QP_H : 0);
 }
 
+static lv_obj_t *s_clock;
+
 static void info_update(lv_timer_t *t)
 {
     if (!s_open) return;
+    clock_tm_t ct;
+    if (clock_local(&ct)) {
+        ui_label_printf(s_clock, "%02u:%02u %02u.%02u", ct.hh, ct.mm, ct.day, ct.mon);
+        lv_obj_align(s_clock, LV_ALIGN_RIGHT_MID, 0, -1);
+    }
     char bat[16], acc[16];
     if (g_state.bat_mv > 0) snprintf(bat, sizeof bat, "%d.%02dV", g_state.bat_mv / 1000, (g_state.bat_mv % 1000) / 10);
     else snprintf(bat, sizeof bat, "--.--V");
@@ -185,8 +193,8 @@ void qp_create(void)
 
     lv_obj_t *hdr = ui_header(s_panel, "QUICK ACCESS");
     lv_obj_set_pos(hdr, 0, 0);
-    lv_obj_t *ver = ui_label(hdr, &ui_st_mono_dim, BRAND_VENDOR_SHORT);
-    lv_obj_align(ver, LV_ALIGN_RIGHT_MID, 0, -1);
+    s_clock = ui_label(hdr, &ui_st_mono_sec, BRAND_VENDOR_SHORT);
+    lv_obj_align(s_clock, LV_ALIGN_RIGHT_MID, 0, -1);
 
     lv_obj_t *grid = ui_box(s_panel);
     lv_obj_set_size(grid, UI_W - 12, 104);

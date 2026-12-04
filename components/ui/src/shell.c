@@ -7,6 +7,7 @@
 #include "ui_internal.h"
 #include "hal.h"
 #include "gnss.h"
+#include "clock.h"
 
 static lv_obj_t *s_scr;
 static lv_obj_t *s_status_left, *s_status_right;
@@ -39,6 +40,13 @@ static void gnss_sync(void)
     g_state.gps_hacc_m = !d.link || d.fix < 2 ? -1.0f
                        : d.hacc_m >= 0 ? d.hacc_m
                        : d.hdop > 0 ? d.hdop * 2.5f : -1.0f;   /* HDOP x UERE fallback */
+
+    /* wall clock: take UTC from GNSS once a minute while the fix has a date */
+    static uint32_t last_set;
+    if (d.link && d.valid && d.year >= 2024 && (clock_source() != CLOCK_GNSS || lv_tick_elaps(last_set) > 60000)) {
+        last_set = lv_tick_get();
+        clock_set_utc(clock_epoch_from(d.year, d.mon, d.day, d.hh, d.mm, d.ss), CLOCK_GNSS);
+    }
 }
 
 static void status_update(lv_timer_t *t)
@@ -64,7 +72,9 @@ static void status_update(lv_timer_t *t)
         else
             snprintf(left, sizeof left, "%s", a->name);
     } else {
-        snprintf(left, sizeof left, "%s", BRAND_OS_NAME);
+        clock_tm_t t;
+        if (clock_local(&t)) snprintf(left, sizeof left, "%s %02u:%02u", BRAND_OS_NAME, t.hh, t.mm);
+        else snprintf(left, sizeof left, "%s", BRAND_OS_NAME);
     }
     lv_label_set_text(s_status_left, left);
 
