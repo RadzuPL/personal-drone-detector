@@ -2,7 +2,7 @@
  * Wi-Fi client / hotspot. Untested on hardware so far.
  *
  * NVS namespace "net": sta_ssid, sta_pass, ap_pass. The hotspot password is
- * generated on first use and shown on the device (SETUP > RADIO).
+ * generated on first use and shown on the device (SETUP > RADIO, with a join QR).
  * The hotspot runs on channel 6, the Wi-Fi NAN channel of Remote ID, so the
  * drone receiver keeps hearing NAN while the AP is up.
  */
@@ -164,13 +164,20 @@ void net_set_mode(net_mode_e m)
         c.ap.channel = AP_CHANNEL;
         c.ap.max_connection = AP_MAX_CONN;
         c.ap.authmode = WIFI_AUTH_WPA2_PSK;
+        c.ap.pmf_cfg.required = false;
+        esp_err_t e1 = esp_wifi_set_mode(WIFI_MODE_AP);
+        esp_err_t e2 = esp_wifi_set_config(WIFI_IF_AP, &c);
+        if (e1 != ESP_OK || e2 != ESP_OK)
+            ESP_LOGE(TAG, "hotspot setup: mode %s, config %s", esp_err_to_name(e1), esp_err_to_name(e2));
+        /* show what the driver really runs with, not what we meant to give it */
+        wifi_config_t run = { 0 };
+        if (esp_wifi_get_config(WIFI_IF_AP, &run) == ESP_OK && run.ap.ssid[0]) c = run;
         taskENTER_CRITICAL(&s_mux);
-        snprintf(s_info.ssid, sizeof s_info.ssid, "%s", (char *)c.ap.ssid);
-        snprintf(s_info.pass, sizeof s_info.pass, "%s", (char *)c.ap.password);
+        snprintf(s_info.ssid, sizeof s_info.ssid, "%.*s", (int)sizeof c.ap.ssid, (char *)c.ap.ssid);
+        snprintf(s_info.pass, sizeof s_info.pass, "%.*s", (int)sizeof c.ap.password, (char *)c.ap.password);
         taskEXIT_CRITICAL(&s_mux);
-        esp_wifi_set_mode(WIFI_MODE_AP);
-        esp_wifi_set_config(WIFI_IF_AP, &c);
-        ESP_LOGI(TAG, "hotspot %s", s_info.ssid);
+        ESP_LOGI(TAG, "hotspot %s, ch %u, auth %d, pass %u chars", s_info.ssid, c.ap.channel, c.ap.authmode,
+                 (unsigned)strlen(s_info.pass));
     } else {
         esp_wifi_set_mode(WIFI_MODE_STA);
         if (m == NETM_STA) {
