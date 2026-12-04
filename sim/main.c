@@ -338,6 +338,10 @@ int main(int argc, char **argv)
         shot("65_larp_decode_fail");
         ui_debug_open_app(6, 0);
         int beats = sim_sound_count[SND_BEAT];
+        run_ms(1500);
+        shot("66a_biomon_off");
+        CHECK(sim_sound_count[SND_BEAT] == beats, "biomonitor starts OFF (no patient), silent");
+        ui_debug_biomon_mode(1);
         run_ms(3000);
         shot("66_biomon");
         CHECK(sim_sound_count[SND_BEAT] - beats >= 3, "biomonitor beeps on heartbeats");
@@ -355,6 +359,9 @@ int main(int argc, char **argv)
         run_ms(1200);
         shot("70_net_hotspot");
         CHECK(g_state.net_connected, "hotspot reported up");
+        drag(120, 260, 120, 120, 300);   /* scroll down to the join QR */
+        run_ms(600);
+        shot("70b_net_hotspot_qr");
         settings_set_net(1);
         run_ms(1200);
         shot("71_net_client");
