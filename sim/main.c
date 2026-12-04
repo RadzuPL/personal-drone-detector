@@ -10,11 +10,17 @@
 #include "lvgl.h"
 #include "ui.h"
 #include "app_state.h"
+#include "gnss.h"
 
 #define W 240
 #define H 320
 
 void boot_debug_freeze_at(uint32_t t_ms);
+void sim_gnss_second(int t);
+static uint32_t sim_clock(void) { return lv_tick_get(); }
+static int s_gnss_t;
+static bool s_gnss_on = true;
+static void gnss_timer(lv_timer_t *t) { if (s_gnss_on) sim_gnss_second(s_gnss_t++); }
 void settings_set_theme(int index);
 bool qp_is_open(void);
 bool shell_in_app(void);
@@ -144,8 +150,9 @@ int main(int argc, char **argv)
     id.type = LV_INDEV_TYPE_POINTER; id.read_cb = read_cb;
     lv_indev_drv_register(&id);
 
-    /* fake live data for the status bar / panel */
-    g_state.gps_sats_used = 7; g_state.gps_fix = 3; g_state.gps_hacc_m = 2.4f;
+    /* fake live data: GNSS through the real NMEA parser, battery direct */
+    gnss_set_clock(sim_clock);
+    lv_timer_create(gnss_timer, 1000, NULL);
     g_state.bat_mv = 3870; g_state.bat_pct = 72; g_state.drones_seen = 3;
 
     ui_set_version("0.1.0-sim");
@@ -175,6 +182,36 @@ int main(int argc, char **argv)
     run_ms(300);
     drag(120, 316, 120, 200, 200);
     CHECK(!shell_in_app(), "swipe up from bottom returns home");
+
+    printf("[gnss]\n");
+    int gi = 1;   /* GNSS is the second launcher entry */
+    run_ms(2000);
+    for (int pg = 0; pg < 4; pg++) {
+        char n[32];
+        ui_debug_open_app(gi, pg);
+        run_ms(1200);
+        snprintf(n, sizeof n, "30_gnss_p%d", pg);
+        shot(n);
+    }
+    {
+        gnss_data_t d;
+        gnss_get(&d);
+        CHECK(d.link && d.fix == 3 && d.sats_used == 8, "gnss feed parsed (3D, 8 used)");
+        CHECK(d.trip_km > 0.01f, "trip distance accumulates");
+        CHECK(g_state.gps_sats_used == 8, "status bar mirrors sats used");
+    }
+    s_gnss_on = false;
+    run_ms(3500);
+    ui_debug_open_app(gi, 0);
+    run_ms(600);
+    shot("31_gnss_nolink");
+    {
+        gnss_data_t d;
+        gnss_get(&d);
+        CHECK(!d.link, "gnss link times out without data");
+    }
+    s_gnss_on = true;
+    ui_debug_open_app(-1, 0);
 
     printf("[apps]\n");
     for (int a = 0; a < ui_app_count(); a++) {

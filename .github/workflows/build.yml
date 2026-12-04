@@ -46,7 +46,9 @@ jobs:
       - run: sudo apt-get install -y zlib1g-dev
       - name: Build
         run: cmake -S sim -B build-sim && cmake --build build-sim -j
-      - name: Run
+      - name: Unit tests (NMEA parser)
+        run: ./build-sim/test_gnss
+      - name: Run UI simulator
         run: mkdir -p out && ./build-sim/ui_sim out
       - uses: actions/upload-artifact@v4
         if: always()

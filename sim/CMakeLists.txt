@@ -20,7 +20,11 @@ target_include_directories(lvgl PUBLIC ${lvgl_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE
 target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
 target_compile_options(lvgl PRIVATE -w)
 
+add_subdirectory(../components/gnss gnss)
 add_subdirectory(../components/ui ui)
 
-add_executable(ui_sim main.c hal_sim.c)
-target_link_libraries(ui_sim ui lvgl m z)
+add_executable(ui_sim main.c hal_sim.c gnss_feed.c)
+target_link_libraries(ui_sim ui gnss lvgl m z)
+
+add_executable(test_gnss test_gnss.c)
+target_link_libraries(test_gnss gnss)

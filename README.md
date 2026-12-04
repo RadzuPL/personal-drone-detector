@@ -11,6 +11,8 @@ Firmware rekwizytu w klimacie cyberpunk: ręczny **detektor dronów** od fikcyjn
 
 ![boot](docs/screenshots/03_boot_logo.png) ![home](docs/screenshots/04_home.png) ![quick](docs/screenshots/05_quick_panel.png) ![hazard](docs/screenshots/21_theme_hazard_home.png) ![terminal](docs/screenshots/22_theme_terminal_home.png)
 
+![sky](docs/screenshots/30_gnss_p0.png) ![signal](docs/screenshots/30_gnss_p1.png) ![speed](docs/screenshots/30_gnss_p2.png) ![pos](docs/screenshots/30_gnss_p3.png)
+
 *Zrzuty z symulatora (`sim/`), renderowane tym samym kodem UI co na płytce.*
 
 ---
@@ -29,6 +31,7 @@ components/
   hal_esp/             implementacja hal.h na płytce (podświetlenie, bateria, NVS)
   ws_bsp/              BSP płytki: piny, LCD+dotyk+LVGL port, podświetlenie, bateria, latch zasilania
     vendor/            sterowniki z demo Waveshare (bez zmian) + shim
+  gnss/                parser NMEA + licznik trasy (przenośny, testy na PC) + task UART (ESP)
   ui/                  CAŁE UI, niezależne od sprzętu (kompiluje się też na PC)
     include/hal.h      jedyny interfejs UI → sprzęt
     include/app_state.h  wspólny stan na żywo (GPS, radio, bateria) – piszą serwisy, czyta UI
@@ -89,6 +92,13 @@ Złącze **J6** (SH1.0, 4 pin) na płytce:
 
 Konsola leci po natywnym USB (`CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`), więc IO43/44 są wolne dla GPS na UART1. Uwaga: ROM bootloader przy starcie wypluwa parę bajtów na IO43 — NEO-6M je ignoruje. Moduły „GY-NEO6MV2” mają własny LDO i działają z 3V3.
 
+## GNSS — jak to działa
+
+- Task czyta UART1 (9600 8N1), składa linie, odrzuca złe sumy kontrolne. Co sekundę wysyła do odbiornika zapytanie `$PUBX,00` (komenda u-blox), w odpowiedzi przychodzi **szacowana dokładność pozioma/pionowa w metrach**. Gdyby moduł nie odpowiadał, dokładność liczona jest z HDOP × 2,5 m (oznaczone `~` i „(HDOP)”).
+- Brak poprawnego zdania przez 3 s = „NO GNSS LINK” na ekranie (zwykle zamienione TX/RX albo inna prędkość).
+- Licznik trasy liczy dystans tylko powyżej 2 km/h, bo stojący odbiornik „pływa” i nabijałby kilometry. Średnia jest liczona z czasu w ruchu.
+- Strony apki: **SKY** (pozycje satelitów, użyte/śledzone/szukane), **SIGNAL** (SNR, DOP), **SPEED** (prędkość, kurs, max/śr./dystans/czas, reset), **POS** (DD i DMS, wysokość, dokładność, lokator Maidenhead, czas UTC).
+
 ## Remote ID — co realnie da się wykryć
 
 Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
@@ -104,8 +114,8 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 
 | # | Etap | Zawartość | Stan |
 |---|---|---|---|
-| 1 | **Szkielet** | BSP, LVGL, boot, launcher, gesty, belka, motywy, ustawienia w NVS, logo Cyberpol, symulator, CI | ✅ ten PR |
-| 2 | **GNSS** | parser NMEA (GGA/RMC/GSA/GSV), task UART1, apka: sky plot, SNR, licznik rowerowy, pozycja; sats + dokładność w statusie | ⏳ |
+| 1 | **Szkielet** | BSP, LVGL, boot, launcher, gesty, belka, motywy, ustawienia w NVS, logo Cyberpol, symulator, CI | ✅ |
+| 2 | **GNSS** | parser NMEA (GGA/RMC/GSA/GSV + u-blox PUBX,00 z dokładnością), task UART1, apka: sky plot, SNR, licznik rowerowy, pozycja; sats + dokładność w statusie | ✅ |
 | 3 | **Drone Detector** | odbiornik RID (Wi-Fi promiscuous + NimBLE, opendroneid-core-c), radar z kręgami i skalą, tabela, szczegóły, log, tryb demo | ⏳ |
 | 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ⏳ |
 | 5 | **Apki LARP** | Kopiowanie danych, Dekoder, + pomysły: ICE Breaker, Netwatch scan, Biomonitor, Hasło/terminal | ⏳ |
