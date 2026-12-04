@@ -3,11 +3,11 @@
  *   BUBBLE  two-axis bullseye bubble, flat on the back
  *   AXES    two classic single-axis tube levels (X and Y)
  *   CLINO   inclinometer standing on an edge: plumb needle, angle, slope %, hold
- * ZERO stores the current position as level (persisted), CLR drops it,
- * ROT turns the sensor mounting by 90 deg clockwise (persisted).
+ * ZERO stores the current position as level (persisted), CLR drops it.
  */
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "../ui_internal.h"
 #include "../brand/brand.h"
 #include "imu.h"
@@ -99,26 +99,13 @@ static void zero_clr_cb(lv_event_t *e)
     shell_toast("ZERO CLEARED");
 }
 
-static void rot_cb(lv_event_t *e)
-{
-    settings_step_imu_mount();
-    imu_zero_reset();          /* old zero was taken in the old frame */
-    settings_save_imu_zero();
-    char t[24];
-    snprintf(t, sizeof t, "SENSOR ROT %u", (unsigned)imu_mount() * 90);
-    shell_toast(t);
-}
-
 static void buttons(lv_obj_t *p, lv_event_cb_t zero)
 {
     lv_obj_t *b = ui_btn(p, "ZERO", zero, NULL);
-    lv_obj_set_size(b, 70, 28);
+    lv_obj_set_size(b, 90, 28);
     lv_obj_align(b, LV_ALIGN_BOTTOM_LEFT, 8, -6);
-    b = ui_btn(p, "ROT", rot_cb, NULL);
-    lv_obj_set_size(b, 70, 28);
-    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -6);
     b = ui_btn(p, "CLR", zero_clr_cb, NULL);
-    lv_obj_set_size(b, 70, 28);
+    lv_obj_set_size(b, 90, 28);
     lv_obj_align(b, LV_ALIGN_BOTTOM_RIGHT, -8, -6);
 }
 
@@ -185,22 +172,37 @@ static void bubble_update(void)
 
 /* --------------------------------------------------------------- AXES */
 
-#define TUBE_L  200
-#define TUBE_W  34
-#define TBUB_L  44
-#define TFULL   5.0f
-static struct { lv_obj_t *root, *hb, *vb, *hx, *vy, *ns; } A;
+/* Two long tubes hugging the screen edges: X across the top, Y down the
+ * left side, readouts in the space they leave. Graduation every degree. */
+#define TUBE_W   34
+#define TH_L     (UI_W - 8)                      /* horizontal tube length */
+#define TV_TOP   (4 + TUBE_W + 6)
+#define TBUB_L   48
+#define TFULL    5.0f
+static struct { lv_obj_t *root, *hb, *vb, *hx, *vy, *ns; lv_coord_t vl; } A;
 
-static lv_obj_t *tube(lv_obj_t *p, bool horiz, lv_obj_t **bub)
+/* px per degree: full scale puts the bubble's end where the round cap starts */
+static float tube_k(lv_coord_t len) { return (len / 2 - TUBE_W / 2 - TBUB_L / 2 - 2) / TFULL; }
+
+static lv_obj_t *tube(lv_obj_t *p, bool horiz, lv_coord_t len, lv_obj_t **bub)
 {
-    lv_coord_t w = horiz ? TUBE_L : TUBE_W, h = horiz ? TUBE_W : TUBE_L - 40;
-    lv_obj_t *t = round_box(p, w, h, &ui_st_frame);
-    /* centre marks: bubble length apart */
-    for (int s = -1; s <= 1; s += 2) {
-        lv_obj_t *m = ui_box(t);
-        lv_obj_add_style(m, &ui_st_fill_dim, 0);
-        if (horiz) { lv_obj_set_size(m, 2, TUBE_W - 2); lv_obj_align(m, LV_ALIGN_CENTER, s * (TBUB_L / 2 + 2), 0); }
-        else { lv_obj_set_size(m, TUBE_W - 2, 2); lv_obj_align(m, LV_ALIGN_CENTER, 0, s * (TBUB_L / 2 + 2)); }
+    lv_obj_t *t = round_box(p, horiz ? len : TUBE_W, horiz ? TUBE_W : len, &ui_st_frame);
+    float k = tube_k(len);
+    /* graduation: where the bubble's end sits at 0..5 deg, on both walls;
+     * 0 is a full-height centre mark, 5 (full scale) a longer tick */
+    for (int sg = -1; sg <= 1; sg += 2)
+    for (int n = 0; n <= (int)TFULL; n++) {
+        bool centre = n == 0;
+        lv_coord_t off = (lv_coord_t)lroundf(sg * ((TBUB_L / 2 + 2) + n * k));
+        lv_coord_t tl = centre ? TUBE_W - 2 : (n == (int)TFULL ? 9 : 5);
+        for (int side = centre ? 0 : -1; side <= (centre ? 0 : 1); side += 2) {
+            lv_obj_t *m = ui_box(t);
+            lv_obj_add_style(m, centre ? &ui_st_fill_dim : &ui_st_fill_sec, 0);
+            if (!centre) lv_obj_set_style_bg_opa(m, LV_OPA_60, 0);
+            lv_coord_t across = centre ? 0 : side * (TUBE_W / 2 - 1 - tl / 2);
+            if (horiz) { lv_obj_set_size(m, 2, tl); lv_obj_align(m, LV_ALIGN_CENTER, off, across); }
+            else { lv_obj_set_size(m, tl, 2); lv_obj_align(m, LV_ALIGN_CENTER, across, off); }
+        }
     }
     *bub = round_box(t, horiz ? TBUB_L : TUBE_W - 10, horiz ? TUBE_W - 10 : TBUB_L, &ui_st_fill_sec);
     lv_obj_set_style_bg_opa(*bub, LV_OPA_80, 0);
@@ -211,29 +213,36 @@ static lv_obj_t *tube(lv_obj_t *p, bool horiz, lv_obj_t **bub)
 static void axes_build(lv_obj_t *p)
 {
     track(p, &A.root);
-    lv_obj_t *h = tube(p, true, &A.hb);
-    lv_obj_align(h, LV_ALIGN_TOP_MID, 0, 12);
+    lv_obj_t *h = tube(p, true, TH_L, &A.hb);
+    lv_obj_align(h, LV_ALIGN_TOP_MID, 0, 4);
+    lv_obj_update_layout(p);
+    A.vl = lv_obj_get_height(p) - TV_TOP - 44;      /* stops above the buttons */
+    lv_obj_t *v = tube(p, false, A.vl, &A.vb);
+    lv_obj_set_pos(v, 4, TV_TOP);
+
+    /* readouts: right of the vertical tube */
+    const lv_coord_t cx = (4 + TUBE_W + UI_W) / 2 - UI_W / 2;
+    lv_obj_t *c = ui_label(p, &ui_st_mono_dim, "ROLL");
+    lv_obj_align(c, LV_ALIGN_TOP_MID, cx, TV_TOP + 14);
     A.hx = ui_label(p, &ui_st_text, "");
     lv_obj_set_style_text_font(A.hx, UI_FONT_BIG, 0);
-    lv_obj_align(A.hx, LV_ALIGN_TOP_MID, 0, 52);
-
-    lv_obj_t *v = tube(p, false, &A.vb);
-    lv_obj_align(v, LV_ALIGN_TOP_LEFT, 40, 86);
+    lv_obj_align(A.hx, LV_ALIGN_TOP_MID, cx, TV_TOP + 30);
+    c = ui_label(p, &ui_st_mono_dim, "PITCH");
+    lv_obj_align(c, LV_ALIGN_TOP_MID, cx, TV_TOP + 84);
     A.vy = ui_label(p, &ui_st_text, "");
     lv_obj_set_style_text_font(A.vy, UI_FONT_BIG, 0);
-    lv_obj_align(A.vy, LV_ALIGN_TOP_RIGHT, -24, 140);
-    lv_obj_t *n = ui_label(p, &ui_st_mono_dim, "FULL SCALE\n+-5 DEG");
-    lv_obj_align(n, LV_ALIGN_TOP_RIGHT, -24, 176);
+    lv_obj_align(A.vy, LV_ALIGN_TOP_MID, cx, TV_TOP + 100);
+    lv_obj_t *n = ui_label(p, &ui_st_mono_dim, "FULL SCALE +-5 DEG\nTICK 1 DEG");
+    lv_obj_set_style_text_align(n, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(n, LV_ALIGN_TOP_MID, cx, TV_TOP + A.vl - 28);
     buttons(p, zero_flat_cb);
     A.ns = nosensor_banner(p);
 }
 
 static void axes_update(void)
 {
-    float k = (TUBE_L - TBUB_L - 8) / 2.0f / TFULL;
-    float kv = (TUBE_L - 40 - TBUB_L - 8) / 2.0f / TFULL;
-    lv_obj_align(A.hb, LV_ALIGN_CENTER, (lv_coord_t)lroundf(clampf(-I.roll_deg, -TFULL, TFULL) * k), 0);
-    lv_obj_align(A.vb, LV_ALIGN_CENTER, 0, (lv_coord_t)lroundf(clampf(I.pitch_deg, -TFULL, TFULL) * kv));
+    lv_obj_align(A.hb, LV_ALIGN_CENTER, (lv_coord_t)lroundf(clampf(-I.roll_deg, -TFULL, TFULL) * tube_k(TH_L)), 0);
+    lv_obj_align(A.vb, LV_ALIGN_CENTER, 0, (lv_coord_t)lroundf(clampf(I.pitch_deg, -TFULL, TFULL) * tube_k(A.vl)));
     set_style(A.hb, I.ok && fabsf(I.roll_deg) < LEVEL_OK_DEG ? &ui_st_fill_pri : &ui_st_fill_sec);
     set_style(A.vb, I.ok && fabsf(I.pitch_deg) < LEVEL_OK_DEG ? &ui_st_fill_pri : &ui_st_fill_sec);
     fmt_deg(A.hx, "X", I.roll_deg);
