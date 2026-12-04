@@ -300,6 +300,7 @@ int main(int argc, char **argv)
         ui_debug_open_app(-1, 0);
     }
 
+<<<<<<< HEAD
     printf("[larp]\n");
     {
         ui_debug_open_app(3, 0);
@@ -330,6 +331,8 @@ int main(int argc, char **argv)
         shot("67_home_all_apps");
     }
 
+=======
+>>>>>>> origin/main
     printf("[apps]\n");
     for (int a = 0; a < ui_app_count(); a++) {
         char n[32];
