@@ -26,6 +26,7 @@ typedef struct {
 #define UI_FONT_SMALL   (&lv_font_montserrat_12)
 #define UI_FONT_BIG     (&lv_font_montserrat_20)
 #define UI_FONT_ICON    (&lv_font_montserrat_28)
+#define UI_FONT_HUGE    (&lv_font_montserrat_48)
 
 void ui_theme_init(lv_disp_t *disp, int index);
 void ui_theme_apply(int index);
@@ -61,3 +62,9 @@ extern lv_style_t ui_st_fill_dim;   /* solid dim fill                     */
 extern lv_style_t ui_st_scrim;      /* dark translucent overlay           */
 extern lv_style_t ui_st_img_pri;    /* tint alpha images primary          */
 extern lv_style_t ui_st_img_sec;    /* tint alpha images secondary        */
+extern lv_style_t ui_st_frame_dim;  /* transparent, dim border            */
+extern lv_style_t ui_st_big;        /* huge digits, primary               */
+extern lv_style_t ui_st_mono_alert; /* alert, small mono                  */
+extern lv_style_t ui_st_mono_ok;    /* ok, small mono                     */
+extern lv_style_t ui_st_line_dim;   /* lv_line colour only, dim           */
+extern lv_style_t ui_st_line_pri;   /* lv_line colour only, primary       */

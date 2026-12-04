@@ -5,6 +5,7 @@
  */
 #include <stdio.h>
 #include "ui_internal.h"
+#include "gnss.h"
 
 static lv_obj_t *s_scr;
 static lv_obj_t *s_status_left, *s_status_right;
@@ -26,9 +27,23 @@ bool shell_in_app(void) { return s_app >= 0; }
 
 /* ------------------------------------------------------------ status bar */
 
+/* Mirror the GNSS snapshot into g_state (status bar, quick panel, apps). */
+static void gnss_sync(void)
+{
+    gnss_data_t d;
+    gnss_get(&d);
+    g_state.gps_fix = d.fix;
+    g_state.gps_sats_used = d.link ? d.sats_used : 0;
+    g_state.gps_sats_view = d.link ? d.sats_view : 0;
+    g_state.gps_hacc_m = !d.link || d.fix < 2 ? -1.0f
+                       : d.hacc_m >= 0 ? d.hacc_m
+                       : d.hdop > 0 ? d.hdop * 2.5f : -1.0f;   /* HDOP x UERE fallback */
+}
+
 static void status_update(lv_timer_t *t)
 {
     char left[40];
+    gnss_sync();
     if (s_app >= 0) {
         const ui_app_t *a = ui_apps[s_app];
         if (a->page_count > 1)
@@ -235,5 +250,9 @@ void shell_create(void)
 
 /* ---------------------------------------------------------- debug hooks */
 
-void ui_debug_open_app(int index, int page) { shell_open_app(index, page); }
+void ui_debug_open_app(int index, int page)
+{
+    if (index < 0) shell_go_home();
+    else shell_open_app(index, page);
+}
 int ui_app_count(void) { return ui_apps_n; }

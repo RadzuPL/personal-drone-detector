@@ -1,4 +1,16 @@
+#include <stdarg.h>
+#include <stdio.h>
 #include "ui_internal.h"
+
+void ui_label_printf(lv_obj_t *label, const char *fmt, ...)
+{
+    char buf[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    lv_label_set_text(label, buf);
+}
 
 lv_obj_t *ui_label(lv_obj_t *parent, lv_style_t *style, const char *text)
 {

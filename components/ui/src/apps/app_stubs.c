@@ -32,20 +32,6 @@ static void lvl_build(lv_obj_t *p, uint8_t i)
 }
 const ui_app_t app_level = { "LEVEL", LV_SYMBOL_SHUFFLE, lv_pages, 3, lvl_build, NULL, NULL, NULL };
 
-/* ---- GNSS ------------------------------------------------------------- */
-static const char *const gn_pages[] = { "SKY", "SIGNAL", "SPEED", "POS" };
-static void gn_build(lv_obj_t *p, uint8_t i)
-{
-    static const char *const what[] = {
-        "Sky plot: satellites by azimuth/elevation from NMEA GSV, used ones highlighted.",
-        "SNR bars per satellite, fix type, HDOP/VDOP/PDOP.",
-        "Bike computer: speed, max, average, trip distance, time.",
-        "Lat/lon (DD and DMS), altitude, UTC time, Maidenhead locator.",
-    };
-    ui_stub_page(p, gn_pages[i], "STAGE 2 - GNSS NEO-6M", what[i]);
-}
-const ui_app_t app_gnss = { "GNSS", LV_SYMBOL_GPS, gn_pages, 4, gn_build, NULL, NULL, NULL };
-
 /* ---- FAKE: DATA COPY / DECODER --------------------------------------- */
 static const char *const one_page[] = { "MAIN" };
 static void copy_build(lv_obj_t *p, uint8_t i)

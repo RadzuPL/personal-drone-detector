@@ -10,6 +10,7 @@
 #include "nvs_flash.h"
 
 #include "app_state.h"
+#include "gnss.h"
 #include "ui.h"
 
 static const char *TAG = "main";
@@ -71,6 +72,7 @@ void app_main(void)
     ui_start(disp, false);
     bsp_lvgl_unlock();
 
+    gnss_uart_start(BSP_GNSS_UART, BSP_PIN_GNSS_TX, BSP_PIN_GNSS_RX, 9600);
     xTaskCreatePinnedToCore(power_task, "power", 3072, NULL, 3, NULL, 0);
 
     bsp_lvgl_loop();

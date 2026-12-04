@@ -15,7 +15,8 @@ static const ui_palette_t s_pals[] = {
 lv_style_t ui_st_screen, ui_st_panel, ui_st_frame, ui_st_frame_sec, ui_st_title, ui_st_mono,
     ui_st_mono_dim, ui_st_mono_sec, ui_st_text, ui_st_dim, ui_st_accent, ui_st_warn, ui_st_alert,
     ui_st_ok, ui_st_icon, ui_st_btn, ui_st_btn_pr, ui_st_btn_on, ui_st_logo_pri, ui_st_logo_sec,
-    ui_st_fill_pri, ui_st_fill_sec, ui_st_fill_dim, ui_st_scrim, ui_st_img_pri, ui_st_img_sec;
+    ui_st_fill_pri, ui_st_fill_sec, ui_st_fill_dim, ui_st_scrim, ui_st_img_pri, ui_st_img_sec,
+    ui_st_frame_dim, ui_st_big, ui_st_mono_alert, ui_st_mono_ok, ui_st_line_dim, ui_st_line_pri;
 
 static int s_idx;
 static lv_disp_t *s_disp;
@@ -31,7 +32,8 @@ static void init_once(void)
     lv_style_t *all[] = { &ui_st_screen, &ui_st_panel, &ui_st_frame, &ui_st_frame_sec, &ui_st_title,
         &ui_st_mono, &ui_st_mono_dim, &ui_st_mono_sec, &ui_st_text, &ui_st_dim, &ui_st_accent,
         &ui_st_warn, &ui_st_alert, &ui_st_ok, &ui_st_icon, &ui_st_btn, &ui_st_btn_pr, &ui_st_btn_on,
-        &ui_st_logo_pri, &ui_st_logo_sec, &ui_st_fill_pri, &ui_st_fill_sec, &ui_st_fill_dim, &ui_st_scrim, &ui_st_img_pri, &ui_st_img_sec };
+        &ui_st_logo_pri, &ui_st_logo_sec, &ui_st_fill_pri, &ui_st_fill_sec, &ui_st_fill_dim, &ui_st_scrim, &ui_st_img_pri, &ui_st_img_sec,
+        &ui_st_frame_dim, &ui_st_big, &ui_st_mono_alert, &ui_st_mono_ok, &ui_st_line_dim, &ui_st_line_pri };
     for (unsigned i = 0; i < sizeof(all) / sizeof(all[0]); i++) lv_style_init(all[i]);
 }
 
@@ -75,6 +77,12 @@ static void build_styles(const ui_palette_t *p)
 
     set_outline(&ui_st_frame, p->primary, 1);
     set_outline(&ui_st_frame_sec, p->secondary, 1);
+    set_outline(&ui_st_frame_dim, p->text_dim, 1);
+    set_text(&ui_st_big, p->primary, UI_FONT_HUGE);
+    set_text(&ui_st_mono_alert, p->alert, UI_FONT_MONO_S);
+    set_text(&ui_st_mono_ok, p->ok, UI_FONT_MONO_S);
+    lv_style_set_line_color(&ui_st_line_dim, p->text_dim);
+    lv_style_set_line_color(&ui_st_line_pri, p->primary);
     set_outline(&ui_st_logo_pri, p->primary, 3);
     set_outline(&ui_st_logo_sec, p->secondary, 3);
 

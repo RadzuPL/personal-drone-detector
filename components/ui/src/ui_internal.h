@@ -66,6 +66,8 @@ const char *ui_version(void);
 
 /* ---- Widget helpers ---------------------------------------------------- */
 lv_obj_t *ui_label(lv_obj_t *parent, lv_style_t *style, const char *text);
+/* printf into a label; unlike lv_label_set_text_fmt it supports %f */
+void ui_label_printf(lv_obj_t *label, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 lv_obj_t *ui_btn(lv_obj_t *parent, const char *text, lv_event_cb_t cb, void *user);
 lv_obj_t *ui_box(lv_obj_t *parent);                   /* transparent container */
 lv_obj_t *ui_header(lv_obj_t *parent, const char *text);  /* "// TITLE" + rule */
