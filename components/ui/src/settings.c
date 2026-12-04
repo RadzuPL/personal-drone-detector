@@ -1,5 +1,6 @@
 #include "ui_internal.h"
 #include "hal.h"
+#include "imu.h"
 
 static uint8_t s_bright = 70;
 
@@ -19,7 +20,21 @@ void settings_load(void)
     g_state.demo_mode = hal_cfg_get_u8("demo", &v) ? v : true;   /* prop: demo on by default */
     g_state.rid_scan  = hal_cfg_get_u8("rid", &v) ? v : true;
     g_state.net_mode  = hal_cfg_get_u8("net", &v) && v < NET_MODE_COUNT ? (net_mode_t)v : NET_OFF;
+    int32_t zr = 0, zp = 0, ze = 0;
+    hal_cfg_get_i32("imu_zr", &zr);
+    hal_cfg_get_i32("imu_zp", &zp);
+    hal_cfg_get_i32("imu_ze", &ze);
+    imu_set_zero(zr, zp, ze);
     ui_theme_apply(theme);
+}
+
+void settings_save_imu_zero(void)
+{
+    int32_t zr, zp, ze;
+    imu_get_zero(&zr, &zp, &ze);
+    hal_cfg_set_i32("imu_zr", zr);
+    hal_cfg_set_i32("imu_zp", zp);
+    hal_cfg_set_i32("imu_ze", ze);
 }
 
 void settings_set_theme(int index)

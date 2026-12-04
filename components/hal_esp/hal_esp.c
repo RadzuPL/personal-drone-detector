@@ -30,3 +30,17 @@ void hal_cfg_set_u8(const char *key, uint8_t v)
     nvs_set_u8(s_nvs, key, v);
     nvs_commit(s_nvs);
 }
+
+bool hal_cfg_get_i32(const char *key, int32_t *out)
+{
+    return nvs_ready() && nvs_get_i32(s_nvs, key, out) == ESP_OK;
+}
+
+void hal_cfg_set_i32(const char *key, int32_t v)
+{
+    int32_t cur;
+    if (!nvs_ready()) return;
+    if (nvs_get_i32(s_nvs, key, &cur) == ESP_OK && cur == v) return;
+    nvs_set_i32(s_nvs, key, v);
+    nvs_commit(s_nvs);
+}

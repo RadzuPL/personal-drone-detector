@@ -118,6 +118,13 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 - Strony apki: **RADAR** (północ u góry, 3 kręgi, auto zakres 150 m–15 km, opis skali poza kręgiem, tap w radar przełącza zakres AUTO/ręczny; dron = kwadrat, operator = kółko, linia między nimi, pusty kwadrat = poza skalą, okrągły = EMERGENCY; w rogach liczba satelitów i dokładność), tabela aktywnych celów (tap = wszystkie pola), **LOG** (wszystkie widziane w sesji, czas, max wysokość, najmniejsza odległość), **RX** (licznik ramek na transport, klatki/s, kanał, przełączniki RX i DEMO).
 - Bez fixa GPS radar jest centrowany na domyślnym punkcie (Warszawa) i odległości liczy się tylko dla celów demo.
 
+## Poziomica — jak to działa
+
+- QMI8658 na I2C0 (SDA 11, SCL 10), sam akcelerometr ±4 g, odczyt 50 Hz, filtr wykładniczy ~0,3 s. Adres 0x6B lub 0x6A wykrywany automatycznie.
+- Strony: **BUBBLE** (bąbel dwuosiowy, pełna skala ±10°, kręgi 1° i 5°, „LEVEL” poniżej 0,3°), **AXES** (dwie libelle, ±5°), **CLINO** (urządzenie postawione na krawędzi: pion, kąt, spadek w % i mm/m, HOLD).
+- **ZERO** zapisuje bieżące położenie jako poziom (w NVS, osobno dla leżenia i krawędzi), **CLR** kasuje. Zero większe niż 15° jest odrzucane jako pomyłka.
+- **Do sprawdzenia na płytce:** orientacja osi czujnika względem ekranu. Mapowanie jest w `components/imu/src/imu_qmi8658_esp.c` (`MAP_X/Y/Z`). Test: połóż płasko, podnieś prawą krawędź — bąbel ma iść w prawo, X ujemne.
+
 ## Plan etapów
 
 | # | Etap | Zawartość | Stan |
@@ -125,7 +132,7 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 | 1 | **Szkielet** | BSP, LVGL, boot, launcher, gesty, belka, motywy, ustawienia w NVS, logo Cyberpol, symulator, CI | ✅ |
 | 2 | **GNSS** | parser NMEA (GGA/RMC/GSA/GSV + u-blox PUBX,00 z dokładnością), task UART1, apka: sky plot, SNR, licznik rowerowy, pozycja; sats + dokładność w statusie | ✅ |
 | 3 | **Drone Detector** | odbiornik RID (Wi-Fi promiscuous + NimBLE, opendroneid-core-c), radar z kręgami i skalą, tabela, szczegóły, log, tryb demo | ✅ |
-| 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ⏳ |
+| 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ✅ |
 | 5 | **Apki LARP** | Kopiowanie danych, Dekoder, + pomysły: ICE Breaker, Netwatch scan, Biomonitor, Hasło/terminal | ⏳ |
 | 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (SSID, motyw, czasy w apkach LARP), OTA | ⏳ |
 | 7 | **Szlif** | ikony Cyberpol zamiast symboli LVGL, dźwięki (I2S), RTC (zegar w statusie), uśpienie i oszczędzanie baterii | ⏳ |
