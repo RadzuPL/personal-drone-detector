@@ -19,13 +19,14 @@
 /* ---- App model --------------------------------------------------------- */
 typedef struct ui_app {
     const char *name;                 /* short, uppercase: shown in launcher  */
-    const char *icon;                 /* LV_SYMBOL_* placeholder glyph        */
+    const char *icon;                 /* LV_SYMBOL_* glyph (fallback)         */
     const char *const *pages;         /* page titles (swipe left/right)       */
     uint8_t page_count;
     void (*build_page)(lv_obj_t *page, uint8_t index);  /* fill a page      */
     void (*on_enter)(void);           /* optional: app opened                 */
     void (*on_leave)(void);           /* optional: app closed                 */
     void (*on_tick)(void);            /* optional: every 100 ms while open    */
+    const lv_img_dsc_t *img;          /* optional: launcher icon (alpha, tinted); NULL uses `icon` */
 } ui_app_t;
 
 extern const ui_app_t *const ui_apps[];
@@ -67,6 +68,9 @@ void settings_set_demo(bool on);
 void settings_set_rid(bool on);
 void settings_set_net(net_mode_t mode);
 void settings_save_imu_zero(void);
+void settings_set_sleep(uint8_t idx);      /* 0 never, 1 = 1 min, 2 = 5 min, 3 = 15 min */
+uint8_t settings_sleep_index(void);
+uint32_t settings_sleep_ms(void);          /* 0 = never */
 const char *settings_net_name(net_mode_t mode);
 const char *ui_version(void);
 

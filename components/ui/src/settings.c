@@ -3,6 +3,8 @@
 #include "imu.h"
 
 static uint8_t s_bright = 70;
+static uint8_t s_sleep;   /* index into s_sleep_min */
+static const uint8_t s_sleep_min[] = { 0, 1, 5, 15 };   /* 0 = never */
 
 static const char *const s_net_names[NET_MODE_COUNT] = { "OFF", "CLIENT", "HOTSPOT" };
 
@@ -17,6 +19,7 @@ void settings_load(void)
     int theme = 0;
     if (hal_cfg_get_u8("theme", &v)) theme = v;
     if (hal_cfg_get_u8("bright", &v) && v >= 5 && v <= 100) s_bright = v;
+    if (hal_cfg_get_u8("sleep", &v) && v < sizeof s_sleep_min) s_sleep = v;
     g_state.demo_mode = hal_cfg_get_u8("demo", &v) ? v : true;   /* prop: demo on by default */
     g_state.rid_scan  = hal_cfg_get_u8("rid", &v) ? v : true;
     g_state.net_mode  = hal_cfg_get_u8("net", &v) && v < NET_MODE_COUNT ? (net_mode_t)v : NET_OFF;
@@ -73,3 +76,13 @@ void settings_set_net(net_mode_t m)
     hal_cfg_set_u8("net", (uint8_t)m);
     hal_net_set((int)m);
 }
+
+void settings_set_sleep(uint8_t idx)
+{
+    if (idx >= sizeof s_sleep_min) idx = 0;
+    s_sleep = idx;
+    hal_cfg_set_u8("sleep", idx);
+}
+
+uint8_t settings_sleep_index(void) { return s_sleep; }
+uint32_t settings_sleep_ms(void) { return s_sleep_min[s_sleep] * 60000u; }

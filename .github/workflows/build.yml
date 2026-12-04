@@ -52,6 +52,8 @@ jobs:
         run: ./build-sim/test_rid
       - name: Unit tests (IMU angles)
         run: ./build-sim/test_imu
+      - name: Unit tests (clock / DST)
+        run: ./build-sim/test_clock
       - name: Run UI simulator
         run: mkdir -p out && ./build-sim/ui_sim out
       - uses: actions/upload-artifact@v4

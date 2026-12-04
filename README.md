@@ -144,6 +144,12 @@ Czysto teatralne, nic nie robią naprawdę.
 - **Zmiana tablicy partycji** (dwie partycje OTA po 6 MB): pierwszy raz po tej wersji wgraj `*-merged.bin` kablem od `0x0`, potem już można przez stronę.
 - **Nie testowane na płytce:** cała część sieciowa.
 
+## Zegar i oszczędzanie
+
+- Czas z RTC PCF85063 (I2C0, 0x51) od startu; gdy GPS ma fix z datą, zegar bierze UTC z GPS co minutę i poprawia RTC, jeśli rozjechał się o więcej niż 2 s. Wyświetlany czas lokalny CET/CEST (reguły UE, liczone w kodzie, bez strefy z systemu).
+- Godzina na ekranie głównym (obok `CPL//OS`) i z datą w belce.
+- SETUP > DISPLAY > AUTO SCREEN OFF: NEVER (domyślnie, rekwizyt ma świecić) / 1 / 5 / 15 min bez dotyku. Dotyk budzi ekran i nie klika niczego pod palcem.
+
 ## Plan etapów
 
 | # | Etap | Zawartość | Stan |
@@ -154,7 +160,7 @@ Czysto teatralne, nic nie robią naprawdę.
 | 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ✅ |
 | 5 | **Apki LARP** | Kopiowanie danych, Dekoder, ICE Breaker, Biomonitor (czas mm:ss, wynik SUKCES / PORAŻKA / LOSOWO, ABORT) | ✅ |
 | 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (motyw, jasność, RX, demo, sieć klienta, hasło hotspotu), OTA przez przeglądarkę | ✅ |
-| 7 | **Szlif** | ikony Cyberpol zamiast symboli LVGL, dźwięki (I2S), RTC (zegar w statusie), uśpienie i oszczędzanie baterii | ⏳ |
+| 7 | **Szlif** | zegar (RTC PCF85063 + czas z GPS, CET/CEST) w belce i statusie, automatyczne wygaszanie ekranu, ikony aplikacji Cyberpol (tools/gen_app_icons.py); dalej: dźwięki (I2S) | 🔶 |
 
 ## Budowanie
 

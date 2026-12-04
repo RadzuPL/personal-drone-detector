@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "../ui_internal.h"
+#include "../brand/brand.h"
 #include "hal.h"
 
 static const char *const pages[] = { "DISPLAY", "RADIO", "ABOUT" };
@@ -22,6 +23,18 @@ static void theme_cb(lv_event_t *e)
     }
 }
 
+static lv_obj_t *s_sleep_btns[4];
+
+static void sleep_cb(lv_event_t *e)
+{
+    int idx = (int)(intptr_t)lv_event_get_user_data(e);
+    settings_set_sleep((uint8_t)idx);
+    for (int i = 0; i < 4; i++) {
+        if (i == idx) lv_obj_add_state(s_sleep_btns[i], LV_STATE_CHECKED);
+        else lv_obj_clear_state(s_sleep_btns[i], LV_STATE_CHECKED);
+    }
+}
+
 static void build_display(lv_obj_t *p)
 {
     ui_header(p, "BRIGHTNESS");
@@ -31,6 +44,18 @@ static void build_display(lv_obj_t *p)
     lv_slider_set_value(s, settings_brightness(), LV_ANIM_OFF);
     lv_obj_add_event_cb(s, bright_cb, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_set_ext_click_area(s, 12);
+
+    ui_header(p, "AUTO SCREEN OFF");
+    lv_obj_t *row = ui_box(p);
+    lv_obj_set_size(row, LV_PCT(100), 26);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    static const char *const sn[] = { "NEVER", "1M", "5M", "15M" };
+    for (int i = 0; i < 4; i++) {
+        s_sleep_btns[i] = ui_btn(row, sn[i], sleep_cb, (void *)(intptr_t)i);
+        lv_obj_set_size(s_sleep_btns[i], 52, 24);
+        if (i == settings_sleep_index()) lv_obj_add_state(s_sleep_btns[i], LV_STATE_CHECKED);
+    }
 
     ui_header(p, "COLOUR SCHEME");
     for (int i = 0; i < ui_theme_count() && i < 8; i++) {
@@ -171,4 +196,4 @@ static void tick(void)
     netinfo_update();
 }
 
-const ui_app_t app_settings = { "SETUP", LV_SYMBOL_SETTINGS, pages, 3, build, NULL, NULL, tick };
+const ui_app_t app_settings = { "SETUP", LV_SYMBOL_SETTINGS, pages, 3, build, NULL, NULL, tick, &img_icon_settings };

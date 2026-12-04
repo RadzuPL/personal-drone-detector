@@ -1,6 +1,7 @@
 /*
- * Home screen: grid of app tiles. Icons are LVGL symbol glyphs for now
- * (placeholders) — custom icon images come with the final branding.
+ * Home screen: grid of app tiles. Icons are Cyberpol alpha images tinted
+ * with the theme colour (brand/icons_img.c); apps without one show their
+ * LVGL symbol glyph.
  */
 #include "ui_internal.h"
 
@@ -32,7 +33,15 @@ static lv_obj_t *tile(lv_obj_t *parent, int idx)
     lv_obj_set_size(cc, 8, 2);
     lv_obj_align(cc, LV_ALIGN_TOP_RIGHT, 5, -5);
 
-    lv_obj_t *g = ui_label(ic, &ui_st_icon, a->icon);
+    lv_obj_t *g;
+    if (a->img) {
+        g = lv_img_create(ic);
+        lv_img_set_src(g, a->img);
+        lv_obj_add_style(g, &ui_st_img_pri, 0);
+    } else {
+        g = ui_label(ic, &ui_st_icon, a->icon);
+    }
+    lv_obj_add_style(g, &ui_st_btn_pr, LV_STATE_PRESSED);   /* dark on the pressed fill */
     lv_obj_center(g);
 
     lv_obj_t *l = ui_label(t, &ui_st_mono, a->name);
@@ -44,8 +53,14 @@ static void pressed_mirror(lv_event_t *e)
 {
     lv_obj_t *t = lv_event_get_target(e);
     lv_obj_t *ic = lv_obj_get_child(t, 0);
-    if (lv_event_get_code(e) == LV_EVENT_PRESSED) lv_obj_add_state(ic, LV_STATE_PRESSED);
-    else lv_obj_clear_state(ic, LV_STATE_PRESSED);
+    lv_obj_t *g = lv_obj_get_child(ic, 1);   /* icon (child 0 is the corner accent) */
+    if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
+        lv_obj_add_state(ic, LV_STATE_PRESSED);
+        lv_obj_add_state(g, LV_STATE_PRESSED);
+    } else {
+        lv_obj_clear_state(ic, LV_STATE_PRESSED);
+        lv_obj_clear_state(g, LV_STATE_PRESSED);
+    }
 }
 
 lv_obj_t *launcher_create(lv_obj_t *parent)

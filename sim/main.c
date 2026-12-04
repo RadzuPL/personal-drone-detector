@@ -13,6 +13,7 @@
 #include "gnss.h"
 #include "rid.h"
 #include "imu.h"
+#include "clock.h"
 #include <math.h>
 
 #define UI_SIM_TABLE_Y (20 + 14 + 80 + 80 + 18 + 6)   /* status + radar + header + half row */
@@ -51,6 +52,8 @@ extern int sim_cfg_reload;
 bool hal_cfg_get_u8(const char *key, uint8_t *out);
 void hal_cfg_set_u8(const char *key, uint8_t v);
 int ui_theme_index(void);
+void settings_set_sleep(uint8_t idx);
+extern int sim_backlight;
 
 static lv_color_t s_fb[W * H];
 static const char *s_out = "out";
@@ -181,6 +184,7 @@ int main(int argc, char **argv)
     gnss_set_clock(sim_clock);
     rid_set_clock(sim_clock);
     imu_set_clock(sim_clock);
+    clock_set_ms_source(sim_clock);
     lv_timer_create(imu_timer, 20, NULL);
     lv_timer_create(gnss_timer, 1000, NULL);
     g_state.bat_mv = 3870; g_state.bat_pct = 72;
@@ -361,6 +365,25 @@ int main(int argc, char **argv)
         settings_set_net(0);
         run_ms(700);
         ui_debug_open_app(-1, 0);
+    }
+
+    printf("[clock+sleep]\n");
+    {
+        CHECK(clock_source() == CLOCK_GNSS, "clock set from GNSS");
+        ui_debug_open_app(-1, 0);
+        run_ms(600);
+        shot("80_home_clock");
+        ui_debug_open_quick_panel(true);
+        run_ms(600);
+        shot("81_quick_panel_clock");
+        ui_debug_open_quick_panel(false);
+        settings_set_sleep(1);
+        run_ms(61000);
+        CHECK(sim_backlight == 0, "screen sleeps after 1 min idle");
+        tap(120, 160);
+        run_ms(200);
+        CHECK(sim_backlight > 0, "touch wakes the screen");
+        settings_set_sleep(0);
     }
 
     printf("[apps]\n");

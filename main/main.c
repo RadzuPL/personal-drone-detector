@@ -13,6 +13,7 @@
 #include "gnss.h"
 #include "imu.h"
 #include "net.h"
+#include "clock.h"
 #include "ui.h"
 
 static const char *TAG = "main";
@@ -79,6 +80,7 @@ void app_main(void)
     gnss_uart_start(BSP_GNSS_UART, BSP_PIN_GNSS_TX, BSP_PIN_GNSS_RX, 9600);
     if (!imu_start(BSP_I2C_SENS_PORT, BSP_PIN_I2C_SDA, BSP_PIN_I2C_SCL))
         ESP_LOGW(TAG, "IMU unavailable, LEVEL app shows NO SENSOR");
+    clock_rtc_start(BSP_I2C_SENS_PORT);   /* same bus, driver installed by imu_start */
     xTaskCreatePinnedToCore(power_task, "power", 3072, NULL, 3, NULL, 0);
 
     bsp_lvgl_loop();

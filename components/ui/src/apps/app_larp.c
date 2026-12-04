@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../ui_internal.h"
+#include "../brand/brand.h"
 
 typedef enum { J_SETUP, J_RUN, J_DONE } jstate_t;
 typedef enum { OUT_OK, OUT_FAIL, OUT_RANDOM } outcome_t;
@@ -438,9 +439,9 @@ static void copy_page(lv_obj_t *p, uint8_t i) { build_page(&s_copy, p); job_tick
 static void dec_page(lv_obj_t *p, uint8_t i) { build_page(&s_dec, p); job_tick(&s_dec); }
 static void ice_page(lv_obj_t *p, uint8_t i) { build_page(&s_ice, p); job_tick(&s_ice); }
 
-const ui_app_t app_copy = { "COPY", LV_SYMBOL_DOWNLOAD, one_page, 1, copy_page, NULL, NULL, larp_tick_all };
-const ui_app_t app_decoder = { "DECODE", LV_SYMBOL_KEYBOARD, one_page, 1, dec_page, NULL, NULL, larp_tick_all };
-const ui_app_t app_ice = { "ICE", LV_SYMBOL_WARNING, one_page, 1, ice_page, NULL, NULL, larp_tick_all };
+const ui_app_t app_copy = { "COPY", LV_SYMBOL_DOWNLOAD, one_page, 1, copy_page, NULL, NULL, larp_tick_all, &img_icon_copy };
+const ui_app_t app_decoder = { "DECODE", LV_SYMBOL_KEYBOARD, one_page, 1, dec_page, NULL, NULL, larp_tick_all, &img_icon_decoder };
+const ui_app_t app_ice = { "ICE", LV_SYMBOL_WARNING, one_page, 1, ice_page, NULL, NULL, larp_tick_all, &img_icon_ice };
 
 /* simulator: start a job with a given duration and outcome */
 void ui_debug_larp_start(int which, uint32_t seconds, int outcome)

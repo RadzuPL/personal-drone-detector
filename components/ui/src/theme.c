@@ -110,6 +110,7 @@ static void build_styles(const ui_palette_t *p)
 
     lv_style_set_bg_color(&ui_st_btn_pr, p->primary);
     lv_style_set_text_color(&ui_st_btn_pr, p->bg);
+    lv_style_set_img_recolor(&ui_st_btn_pr, p->bg);      /* tinted icons on a pressed fill */
 
     lv_style_set_bg_color(&ui_st_btn_on, p->secondary);
     lv_style_set_bg_opa(&ui_st_btn_on, LV_OPA_30);

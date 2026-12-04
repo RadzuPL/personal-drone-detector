@@ -23,10 +23,11 @@ target_compile_options(lvgl PRIVATE -w)
 add_subdirectory(../components/gnss gnss)
 add_subdirectory(../components/rid rid)
 add_subdirectory(../components/imu imu)
+add_subdirectory(../components/clock clock)
 add_subdirectory(../components/ui ui)
 
 add_executable(ui_sim main.c hal_sim.c gnss_feed.c)
-target_link_libraries(ui_sim ui gnss rid imu lvgl m z)
+target_link_libraries(ui_sim ui gnss rid imu clock lvgl m z)
 
 add_executable(test_gnss test_gnss.c)
 target_link_libraries(test_gnss gnss)
@@ -36,3 +37,6 @@ target_link_libraries(test_rid rid)
 
 add_executable(test_imu test_imu.c)
 target_link_libraries(test_imu imu)
+
+add_executable(test_clock test_clock.c)
+target_link_libraries(test_clock clock)
