@@ -125,6 +125,16 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 - **ZERO** zapisuje bieżące położenie jako poziom (w NVS, osobno dla leżenia i krawędzi), **CLR** kasuje. Zero większe niż 15° jest odrzucane jako pomyłka.
 - **Do sprawdzenia na płytce:** orientacja osi czujnika względem ekranu. Mapowanie jest w `components/imu/src/imu_qmi8658_esp.c` (`MAP_X/Y/Z`). Test: połóż płasko, podnieś prawą krawędź — bąbel ma iść w prawo, X ujemne.
 
+## Apki LARP
+
+Czysto teatralne, nic nie robią naprawdę.
+
+- **COPY / DECODE / ICE** mają ten sam schemat: ustawiasz czas (rolki mm:ss albo 30 s / 1 / 5 / 15 min) i **wynik** (SUKCES, PORAŻKA, LOSOWO — dla mistrza gry), START, pasek postępu z ETA i animacją, na końcu duży werdykt. ABORT kończy porażką. Zadanie leci dalej, gdy wyjdziesz z apki — po powrocie widać aktualny stan.
+  - COPY: lista „kopiowanych” plików, GB i MB/s → TRANSFER OK / LINK LOST.
+  - DECODE: zrzut hex i klucz zatrzaskiwany bajt po bajcie → ACCESS GRANTED / ACCESS DENIED.
+  - ICE: pięć warstw zabezpieczeń łamanych po kolei i rosnący licznik namierzania → ICE DOWN / TRACED.
+- **BIOMON**: EKG, tętno, SpO2, temperatura, ciśnienie; przyciski scenariusza dla MG: CALM, STRESS, CRIT, FLAT.
+
 ## Plan etapów
 
 | # | Etap | Zawartość | Stan |
@@ -133,7 +143,7 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 | 2 | **GNSS** | parser NMEA (GGA/RMC/GSA/GSV + u-blox PUBX,00 z dokładnością), task UART1, apka: sky plot, SNR, licznik rowerowy, pozycja; sats + dokładność w statusie | ✅ |
 | 3 | **Drone Detector** | odbiornik RID (Wi-Fi promiscuous + NimBLE, opendroneid-core-c), radar z kręgami i skalą, tabela, szczegóły, log, tryb demo | ✅ |
 | 4 | **Poziomica** | QMI8658, bąbel 2D, dwie libelle 1D, inklinometr, kalibracja zera | ✅ |
-| 5 | **Apki LARP** | Kopiowanie danych, Dekoder, + pomysły: ICE Breaker, Netwatch scan, Biomonitor, Hasło/terminal | ⏳ |
+| 5 | **Apki LARP** | Kopiowanie danych, Dekoder, ICE Breaker, Biomonitor (czas mm:ss, wynik SUKCES / PORAŻKA / LOSOWO, ABORT) | ✅ |
 | 6 | **Sieć** | Wi-Fi klient + hotspot, strona konfiguracji (SSID, motyw, czasy w apkach LARP), OTA | ⏳ |
 | 7 | **Szlif** | ikony Cyberpol zamiast symboli LVGL, dźwięki (I2S), RTC (zegar w statusie), uśpienie i oszczędzanie baterii | ⏳ |
 

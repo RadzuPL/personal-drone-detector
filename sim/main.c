@@ -300,6 +300,36 @@ int main(int argc, char **argv)
         ui_debug_open_app(-1, 0);
     }
 
+    printf("[larp]\n");
+    {
+        ui_debug_open_app(3, 0);
+        run_ms(400);
+        shot("60_larp_copy_setup");
+        ui_debug_larp_start(0, 20, 0);
+        run_ms(8000);
+        shot("61_larp_copy_run");
+        ui_debug_larp_start(1, 30, 1);
+        ui_debug_open_app(4, 0);
+        run_ms(12000);
+        shot("62_larp_decode_run");
+        ui_debug_larp_start(2, 10, 0);
+        ui_debug_open_app(5, 0);
+        run_ms(7000);
+        shot("63_larp_ice_run");
+        ui_debug_open_app(3, 0);           /* copy finished in the background */
+        run_ms(400);
+        shot("64_larp_copy_done");
+        ui_debug_open_app(4, 0);
+        run_ms(19000);
+        shot("65_larp_decode_fail");
+        ui_debug_open_app(6, 0);
+        run_ms(3000);
+        shot("66_biomon");
+        ui_debug_open_app(-1, 0);
+        run_ms(400);
+        shot("67_home_all_apps");
+    }
+
     printf("[apps]\n");
     for (int a = 0; a < ui_app_count(); a++) {
         char n[32];
