@@ -126,6 +126,8 @@ cmake -S sim -B build-sim && cmake --build build-sim -j
 
 CI (GitHub Actions) buduje firmware w kontenerze `espressif/idf:v5.3.2` i wrzuca artefakt `firmware` (w tym `personal-drone-detector-merged.bin` do wgrania od adresu `0x0`, np. `esptool.py --chip esp32s3 write_flash 0x0 personal-drone-detector-merged.bin`), oraz uruchamia symulator i publikuje zrzuty ekranu.
 
+**Release:** każdy merge do `main` robi automatycznie tag i release z podbitą wersją patch (`v0.1.0`, `v0.1.1`, …) z gotowym `*-merged.bin`. Minor/major podbijasz ręcznym tagiem (np. `v0.2.0`), kolejne merge liczą od niego.
+
 ## Stan
 
 Kompiluje się w CI; **nic nie było uruchomione na fizycznej płytce**. Najbardziej prawdopodobne miejsca do poprawki przy pierwszym uruchomieniu:

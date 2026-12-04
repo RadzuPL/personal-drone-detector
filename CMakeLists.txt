@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
-set(PROJECT_VER "0.1.0")
+# Release builds pass -DPROJECT_VER=x.y.z (see .github/workflows/release.yml)
+if(NOT DEFINED PROJECT_VER)
+    set(PROJECT_VER "0.1.0-dev")
+endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(personal-drone-detector)
