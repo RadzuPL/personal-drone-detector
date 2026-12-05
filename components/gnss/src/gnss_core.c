@@ -80,13 +80,33 @@ static double ddmm(const char *v, const char *hemi)
 
 static float fnum(const char *v, float def) { return *v ? (float)atof(v) : def; }
 
+static uint32_t s_time_ms;          /* s_now() when hh:mm:ss last updated */
+
+static int dig2(const char *v)
+{
+    return v[0] >= '0' && v[0] <= '9' && v[1] >= '0' && v[1] <= '9' ? (v[0] - '0') * 10 + v[1] - '0' : -1;
+}
+
+/* hhmmss[.sss]; an empty field (receiver has no time yet) leaves the old value */
 static void parse_time(const char *v)
 {
     if (strlen(v) < 6) return;
-    s_d.hh = (uint8_t)((v[0] - '0') * 10 + v[1] - '0');
-    s_d.mm = (uint8_t)((v[2] - '0') * 10 + v[3] - '0');
-    s_d.ss = (uint8_t)((v[4] - '0') * 10 + v[5] - '0');
+    int h = dig2(v), m = dig2(v + 2), sec = dig2(v + 4);
+    if (h < 0 || h > 23 || m < 0 || m > 59 || sec < 0 || sec > 60) return;
+    s_d.hh = (uint8_t)h;
+    s_d.mm = (uint8_t)m;
+    s_d.ss = (uint8_t)(sec > 59 ? 59 : sec);
     s_d.time_valid = true;
+    s_time_ms = s_now();
+}
+
+static void set_date(int d, int mon, int y)
+{
+    if (d < 1 || d > 31 || mon < 1 || mon > 12) return;
+    s_d.day = (uint8_t)d;
+    s_d.mon = (uint8_t)mon;
+    s_d.year = (uint16_t)y;
+    s_d.date_valid = true;
 }
 
 static double haversine_km(double la1, double lo1, double la2, double lo2)
@@ -163,13 +183,18 @@ static void on_rmc(char **f, int n)
     }
     s_d.speed_kmh = s_d.valid ? fnum(f[7], 0) * 1.852f : 0;
     s_d.course_deg = s_d.valid && *f[8] ? fnum(f[8], -1) : -1;
-    if (strlen(f[9]) == 6) {
-        s_d.day = (uint8_t)((f[9][0] - '0') * 10 + f[9][1] - '0');
-        s_d.mon = (uint8_t)((f[9][2] - '0') * 10 + f[9][3] - '0');
-        s_d.year = (uint16_t)(2000 + (f[9][4] - '0') * 10 + f[9][5] - '0');
-        s_d.date_valid = true;
-    }
+    if (strlen(f[9]) == 6 && dig2(f[9] + 4) >= 0)
+        set_date(dig2(f[9]), dig2(f[9] + 2), 2000 + dig2(f[9] + 4));
     trip_update();
+}
+
+/* $xxZDA,hhmmss.ss,dd,mm,yyyy,zh,zm: full four-digit year */
+static void on_zda(char **f, int n)
+{
+    if (n < 5) return;
+    parse_time(f[1]);
+    if (strlen(f[2]) == 2 && strlen(f[3]) == 2 && strlen(f[4]) == 4 && dig2(f[4]) >= 0 && dig2(f[4] + 2) >= 0)
+        set_date(dig2(f[2]), dig2(f[3]), dig2(f[4]) * 100 + dig2(f[4] + 2));
 }
 
 static void on_gsa(char **f, int n)
@@ -248,6 +273,7 @@ bool gnss_feed_line(const char *line)
         const char *t = id + 2;     /* skip talker: GP, GN, GL, GA, BD */
         if (!strcmp(t, "GGA")) on_gga(f, n);
         else if (!strcmp(t, "RMC")) on_rmc(f, n);
+        else if (!strcmp(t, "ZDA")) on_zda(f, n);
         else if (!strcmp(t, "GSA")) on_gsa(f, n);
         else if (!strcmp(t, "GSV")) on_gsv(f, n);
     }
@@ -270,6 +296,7 @@ void gnss_get(gnss_data_t *out)
     LOCK();
     *out = s_d;
     out->link = s_ever_ok && (now - s_last_ok_ms) < GNSS_LINK_MS;
+    out->time_age_ms = s_d.time_valid ? now - s_time_ms : UINT32_MAX;
     UNLOCK();
     if (out->fix < 2 && out->quality > 0) out->fix = 2;   /* GGA says fix but no GSA yet */
     if (!out->link) out->fix = 0;

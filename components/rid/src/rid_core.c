@@ -109,7 +109,7 @@ const char *rid_status_name(uint8_t s)
 
 const char *rid_transport_name(rid_transport_t t)
 {
-    static const char *const n[] = { "BT4", "BT5 LR", "WIFI BCN", "WIFI NAN", "DEMO" };
+    static const char *const n[] = { "BT4", "BT5 LR", "WIFI BCN", "WIFI NAN", "SIM" };
     return t < RID_TR_COUNT ? n[t] : "?";
 }
 
