@@ -1,3 +1,5 @@
+#include <stdlib.h>
+#include <string.h>
 #include "clock.h"
 
 #ifdef ESP_PLATFORM
@@ -95,4 +97,24 @@ bool clock_local(clock_tm_t *out)
     if (!clock_utc(&e)) return false;
     clock_tm_from(e + (clock_eu_dst(e) ? 7200 : 3600), out);
     return true;
+}
+
+bool clock_parse_build_date(const char *s, uint16_t *y, uint8_t *mon, uint8_t *d)
+{
+    static const char m[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    if (!s || strlen(s) != 11) return false;
+    int mi = -1;
+    for (int i = 0; i < 12; i++)
+        if (!strncmp(s, m + i * 3, 3)) mi = i;
+    int dd = atoi(s + 4), yy = atoi(s + 7);
+    if (mi < 0 || dd < 1 || dd > 31 || yy < 2000) return false;
+    *y = (uint16_t)yy;
+    *mon = (uint8_t)(mi + 1);
+    *d = (uint8_t)dd;
+    return true;
+}
+
+void clock_build_date(uint16_t *y, uint8_t *mon, uint8_t *d)
+{
+    if (!clock_parse_build_date(__DATE__, y, mon, d)) { *y = 2026; *mon = 1; *d = 1; }
 }

@@ -175,7 +175,7 @@ static void build_radio(lv_obj_t *p)
     ui_header(p, "DRONE RECEIVER");
     s_rid = ui_btn(p, "REMOTE-ID RX (WIFI+BLE)", rid_cb, NULL);
     lv_obj_set_size(s_rid, LV_PCT(100), 28);
-    s_demo = ui_btn(p, "DEMO TARGETS (LARP)", demo_cb, NULL);
+    s_demo = ui_btn(p, "SIM TARGETS (LARP)", demo_cb, NULL);
     lv_obj_set_size(s_demo, LV_PCT(100), 28);
 
     ui_header(p, "NETWORK");

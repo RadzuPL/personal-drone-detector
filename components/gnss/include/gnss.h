@@ -44,6 +44,7 @@ typedef struct {
     gnss_sat_t sats[GNSS_MAX_SATS];
 
     bool     time_valid, date_valid;
+    uint32_t time_age_ms;   /* since hh:mm:ss last came in, UINT32_MAX never */
     uint8_t  hh, mm, ss;
     uint8_t  day, mon;
     uint16_t year;

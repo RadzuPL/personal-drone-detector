@@ -76,6 +76,24 @@ int main(void)
     NEAR(d.avg_kmh, 36.0, 1.0);
     T(d.moving_s == 10);
 
+    /* time handling: empty fields keep the old time, junk is refused, ZDA dates */
+    feed("GPRMC,,V,,,,,,,,,,N");
+    gnss_get(&d);
+    T(d.hh == 12 && d.time_valid);            /* still the last good time */
+    feed("GPGGA,2a5961.00,,,,,0,00,99.99,,,,,,");
+    feed("GPGGA,246000.00,,,,,0,00,99.99,,,,,,");
+    gnss_get(&d);
+    T(d.hh == 12);
+    feed("GPRMC,101530.00,V,,,,,,,,,,N");      /* no fix, no date: time only */
+    gnss_get(&d);
+    T(d.hh == 10 && d.mm == 15 && d.ss == 30 && d.time_age_ms < 1000);
+    feed("GPZDA,101531.00,05,12,2026,00,00");
+    gnss_get(&d);
+    T(d.date_valid && d.year == 2026 && d.mon == 12 && d.day == 5 && d.ss == 31);
+    feed("GPRMC,101532.00,V,,,,,,,,991326,,,N");   /* impossible date ignored */
+    gnss_get(&d);
+    T(d.year == 2026 && d.mon == 12 && d.day == 5);
+
     char loc[8];
     gnss_maidenhead(52.2297, 21.0122, loc);   /* Warsaw */
     T(!strcmp(loc, "KO02mf"));

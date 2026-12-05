@@ -198,6 +198,7 @@ int main(int argc, char **argv)
     run_ms(900);
     shot("01_boot_log");
     run_ms(800);  shot("02_boot_glitch");
+    CHECK(clock_source() == CLOCK_GNSS_TOD, "time of day taken from the first GNSS frame, no date yet");
     run_ms(1200); shot("03_boot_logo");
     run_ms(1200); shot("04_home");
     CHECK(sim_sound_count[SND_GLITCH] == 1 && sim_sound_count[SND_BOOT] == 1, "boot plays glitch + chime once");
@@ -281,6 +282,13 @@ int main(int argc, char **argv)
     ui_debug_open_app(0, 2);
     run_ms(2500);
     shot("44_drones_rx");
+    s_gnss_on = false;                 /* receiver silent: no fix, SIM centre */
+    run_ms(6000);
+    ui_debug_open_app(0, 0);
+    run_ms(1200);
+    shot("45_drones_radar_nofix");
+    s_gnss_on = true;
+    run_ms(2500);
     settings_set_demo(false);
     run_ms(1200);
     CHECK(g_state.drones_seen == 0, "demo off removes demo targets");

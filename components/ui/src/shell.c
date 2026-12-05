@@ -41,14 +41,25 @@ static void gnss_sync(void)
                        : d.hacc_m >= 0 ? d.hacc_m
                        : d.hdop > 0 ? d.hdop * 2.5f : -1.0f;   /* HDOP x UERE fallback */
 
-    /* wall clock: take UTC from GNSS once a minute. The receiver reports date and
-     * time from the first satellite on, well before a position fix, and the RTC
-     * has no backup battery, so do not wait for the fix. */
+    /* Wall clock, the RTC has no backup battery. Take UTC from GNSS once a
+     * minute when the receiver has a date (that comes with the first decoded
+     * satellite, well before a position fix). Before that, any fresh time of
+     * day is used at once with the firmware build date standing in for the
+     * date: only the DST choice depends on it. 00:00:00 without a date is
+     * what some receivers print before they know anything, so skip it. */
     static uint32_t last_set;
-    if (d.link && d.time_valid && d.date_valid && d.year >= 2025 && d.year < 2080
-        && (clock_source() != CLOCK_GNSS || lv_tick_elaps(last_set) > 60000)) {
-        last_set = lv_tick_get();
-        clock_set_utc(clock_epoch_from(d.year, d.mon, d.day, d.hh, d.mm, d.ss), CLOCK_GNSS);
+    bool fresh = d.link && d.time_valid && d.time_age_ms < 3000;
+    int64_t lag = fresh ? (d.time_age_ms + 500) / 1000 : 0;
+    if (fresh && d.date_valid && d.year >= 2025 && d.year < 2080) {
+        if (clock_source() != CLOCK_GNSS || lv_tick_elaps(last_set) > 60000) {
+            last_set = lv_tick_get();
+            clock_set_utc(clock_epoch_from(d.year, d.mon, d.day, d.hh, d.mm, d.ss) + lag, CLOCK_GNSS);
+        }
+    } else if (fresh && clock_source() == CLOCK_NONE && (d.hh | d.mm | d.ss)) {
+        uint16_t y;
+        uint8_t mon, day;
+        clock_build_date(&y, &mon, &day);
+        clock_set_utc(clock_epoch_from(y, mon, day, d.hh, d.mm, d.ss) + lag, CLOCK_GNSS_TOD);
     }
 }
 

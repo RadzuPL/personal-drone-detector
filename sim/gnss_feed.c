@@ -33,6 +33,13 @@ void sim_gnss_second(int t)
     ddmm(lat, 0, la, sizeof la);
     ddmm(lon, 1, lo, sizeof lo);
     int hh = 14, mm = 30 + t / 60, ss = t % 60;
+    if (t < 2) {   /* cold start: receiver knows the time of day, nothing else */
+        snprintf(b, sizeof b, "GPRMC,%02d%02d%02d.00,V,,,,,,,,,,N", hh, mm, ss);
+        send(b);
+        snprintf(b, sizeof b, "GPGGA,%02d%02d%02d.00,,,,,0,00,99.99,,,,,,", hh, mm, ss);
+        send(b);
+        return;
+    }
 
     snprintf(b, sizeof b, "GPRMC,%02d%02d%02d.00,A,%s,N,%s,E,12.96,44.6,040126,,,A", hh, mm, ss, la, lo);
     send(b);

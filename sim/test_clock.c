@@ -31,6 +31,14 @@ int main(void)
     clock_set_utc(1782000000LL, CLOCK_GNSS);       /* 2026-06-21 00:00 UTC */
     clock_local(&t);
     CHECK(t.hh == 2 && t.mon == 6);                /* CEST = UTC+2 */
+    {
+        uint16_t y; uint8_t m, d;
+        CHECK(clock_parse_build_date("Dec  5 2026", &y, &m, &d) && y == 2026 && m == 12 && d == 5);
+        CHECK(clock_parse_build_date("Mar 29 2027", &y, &m, &d) && y == 2027 && m == 3 && d == 29);
+        CHECK(!clock_parse_build_date("Foo  1 2026", &y, &m, &d));
+        clock_build_date(&y, &m, &d);
+        CHECK(y >= 2026);
+    }
     printf("clock tests: %s (%d failures)\n", fails ? "FAILED" : "OK", fails);
     return fails != 0;
 }

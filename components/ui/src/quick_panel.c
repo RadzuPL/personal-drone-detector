@@ -132,7 +132,7 @@ static void tile_cb(lv_event_t *e)
         break;
     case QT_DEMO:
         settings_set_demo(!g_state.demo_mode);
-        shell_toast(g_state.demo_mode ? "DEMO TARGETS: ON" : "DEMO TARGETS: OFF");
+        shell_toast(g_state.demo_mode ? "SIM TARGETS: ON" : "SIM TARGETS: OFF");
         break;
     case QT_THEME:
         settings_set_theme(ui_theme_index() + 1);
@@ -223,7 +223,7 @@ void qp_create(void)
 
     qtile(grid, QT_NET, "OFF");
     qtile(grid, QT_RID, "R-ID");
-    qtile(grid, QT_DEMO, "DEMO");
+    qtile(grid, QT_DEMO, "SIM");
     qtile(grid, QT_THEME, "THEME");
     qtile(grid, QT_SETTINGS, "SETUP");
     qtile(grid, QT_SLEEP, "SLEEP");

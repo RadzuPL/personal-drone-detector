@@ -108,14 +108,14 @@ Uczciwie, bo to rekwizyt, ale funkcja ma działać naprawdę:
 - **Nie wykrywa** dronów bez RID (starsze, DIY, „legacy”), ani nie dekoduje DJI DroneID/OcuSync — to wymaga SDR, nie ESP32.
 - Zasięg zależy od nadajnika i anteny PCB płytki: orientacyjnie setki metrów dla BLE i więcej dla Wi-Fi w otwartym terenie. Zmierzymy na sprzęcie.
 - Wi-Fi jest jedno: skan RID (kanały 1/6/11, przełączanie) i tryb klienta Wi-Fi będą się dzielić radiem. Hotspot na stałym kanale 6 pogodzi się z NAN najlepiej.
-- **Tryb DEMO** dokłada fikcyjne drony (domyślnie włączony — to rekwizyt). Ich ID zawierają „SIM”, w szczegółach link to „DEMO”. Ramki demo przechodzą przez ten sam enkoder i dekoder co prawdziwe, więc demo testuje cały stos.
+- **Tryb SIM** dokłada symulowane drony (domyślnie włączony — to rekwizyt). Ich ID zawierają „SIM”, w szczegółach link to „SIM”. Przełącznik: kafel SIM w szybkim panelu, strona RX w apce DRONES, ustawienia i strona WWW. Ramki demo przechodzą przez ten sam enkoder i dekoder co prawdziwe, więc demo testuje cały stos.
 
 ### Jak działa odbiornik (`components/rid`)
 
 - `rid_core.c` — dekoder wiadomości 25 B (Basic ID, Location, Self ID, System, Operator ID, Message Pack) według układu z opendroneid-core-c, parsery transportów: BLE service data UUID 0xFFFA, beacon z vendor IE `FA:0B:BC`/0x0D, NAN action frame z service ID `88 69 19 9D 92 09`. Tabela 16 statków, aktywny = słyszany w ostatnich 30 s, najstarszy wypada przy przepełnieniu.
 - Ten sam dron nadający po Wi-Fi i BLE ma zwykle dwa różne adresy MAC — wpisy są scalane po identycznym UAS ID.
 - `rid_radio_esp.c` — Wi-Fi promiscuous (tylko ramki management), skakanie 6 → 1 → 6 → 11 z dłuższym postojem na 6 (kanał NAN); NimBLE pasywny skan extended na 1M i Coded PHY (BT5 long range), z fallbackiem na samo 1M. **Nie testowane jeszcze na płytce.**
-- Strony apki: **RADAR** (północ u góry, 3 kręgi, auto zakres 150 m–15 km, opis skali poza kręgiem, tap w radar przełącza zakres AUTO/ręczny; dron = kwadrat, operator = kółko, linia między nimi, pusty kwadrat = poza skalą, okrągły = EMERGENCY; w rogach liczba satelitów i dokładność, z lewej przyciski **DEMO** (fikcyjne drony wł./wył.) i **CLR** (kasuje tabelę i historię)), tabela aktywnych celów (tap = wszystkie pola), **LOG** (wszystkie widziane w sesji, czas, max wysokość, najmniejsza odległość), **RX** (licznik ramek na transport, klatki/s, kanał, przełączniki RX i DEMO).
+- Strony apki: **RADAR** (północ u góry, 3 kręgi, auto zakres 150 m–15 km, opis skali poza kręgiem (RANGE = zasięg zewnętrznego kręgu, RING = odstęp kręgów), tap w radar przełącza zakres AUTO/ręczny; dron = kwadrat, operator = kółko, linia między nimi, pusty kwadrat = poza skalą, okrągły = EMERGENCY; w rogach liczba satelitów i dokładność), tabela aktywnych celów (tap = wszystkie pola), **LOG** (wszystkie widziane w sesji, czas, max wysokość, najmniejsza odległość; **CLEAR** kasuje tabelę i historię), **RX** (licznik ramek na transport, klatki/s, kanał, przełączniki RX i SIM).
 - Bez fixa GPS radar jest centrowany na domyślnym punkcie (Warszawa) i odległości liczy się tylko dla celów demo.
 
 ## Poziomica — jak to działa
@@ -147,7 +147,7 @@ Czysto teatralne, nic nie robią naprawdę.
 
 ## Zegar i oszczędzanie
 
-- Czas z RTC PCF85063 (I2C0, 0x51) od startu; gdy GPS ma fix z datą, zegar bierze UTC z GPS co minutę i poprawia RTC, jeśli rozjechał się o więcej niż 2 s. Wyświetlany czas lokalny CET/CEST (reguły UE, liczone w kodzie, bez strefy z systemu).
+- Czas z RTC PCF85063 (I2C0, 0x51) od startu. Bez baterii w RTC zegar bierze godzinę z pierwszej ramki GPS, która ją ma (RMC/GGA/ZDA, także bez fixa), a datę tymczasowo z daty kompilacji firmware (wystarcza do wyboru czasu letniego). Gdy odbiornik poda datę, zegar bierze pełne UTC z GPS co minutę i poprawia RTC, jeśli rozjechał się o więcej niż 2 s. NEO-6M bez bateryjki podaje godzinę dopiero po zdekodowaniu danych z pierwszego satelity, co przy słabym sygnale (w pomieszczeniu) potrafi trwać kilka minut, nawet gdy w GSV widać już satelity. Wyświetlany czas lokalny CET/CEST (reguły UE, liczone w kodzie, bez strefy z systemu).
 - Godzina zawsze z lewej w pasku statusu (`--:--`, dopóki nie ma czasu), z datą w belce. RTC nie ma baterii podtrzymującej, więc czas bierze się z GPS już od pierwszego satelity z datą, bez czekania na fix (do fixa może się różnić o kilkanaście sekund).
 - Procent baterii ma stałe miejsce, pasek nie skacze.
 - SETUP > DISPLAY > AUTO SCREEN OFF: NEVER (domyślnie, rekwizyt ma świecić) / 1 / 5 / 15 min bez dotyku. Dotyk budzi ekran i nie klika niczego pod palcem.
