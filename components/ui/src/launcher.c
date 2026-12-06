@@ -16,7 +16,7 @@ static lv_obj_t *tile(lv_obj_t *parent, int idx)
     const ui_app_t *a = ui_apps[idx];
     lv_obj_t *t = lv_btn_create(parent);
     lv_obj_remove_style_all(t);
-    lv_obj_set_size(t, 70, 74);
+    lv_obj_set_size(t, 70, 66);            /* 52 icon + 5 gap + 9 label */
     lv_obj_add_event_cb(t, tile_cb, LV_EVENT_CLICKED, (void *)(intptr_t)idx);
 
     lv_obj_t *ic = lv_obj_create(t);
@@ -46,7 +46,7 @@ static lv_obj_t *tile(lv_obj_t *parent, int idx)
     lv_obj_center(g);
 
     lv_obj_t *l = ui_label(t, &ui_st_mono, a->name);
-    lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_align_to(l, ic, LV_ALIGN_OUT_BOTTOM_MID, 0, 5);   /* caption hugs its own icon */
     return t;
 }
 
@@ -80,7 +80,7 @@ lv_obj_t *launcher_create(lv_obj_t *parent)
     lv_obj_set_scrollbar_mode(grid, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_flex_align(grid, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_set_style_pad_row(grid, 6, 0);
+    lv_obj_set_style_pad_row(grid, 12, 0);    /* rows clearly apart from captions */
     lv_obj_set_style_pad_top(grid, 6, 0);
 
     for (int i = 0; i < ui_apps_n; i++) {
