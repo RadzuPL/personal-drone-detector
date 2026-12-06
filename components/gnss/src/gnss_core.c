@@ -267,6 +267,11 @@ bool gnss_feed_line(const char *line)
     const char *id = f[0];
 
     LOCK();
+    if (strlen(id) == 5 && !strcmp(id + 2, "RMC")) {
+        size_t k = len < sizeof s_d.last_rmc ? len : sizeof s_d.last_rmc - 1;
+        memcpy(s_d.last_rmc, line, k);
+        s_d.last_rmc[k] = 0;
+    }
     if (!strcmp(id, "PUBX")) {
         if (n > 1 && !strcmp(f[1], "00")) on_pubx00(f, n);
     } else if (strlen(id) == 5) {

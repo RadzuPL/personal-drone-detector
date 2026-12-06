@@ -24,6 +24,7 @@
 
 void boot_debug_freeze_at(uint32_t t_ms);
 void sim_gnss_second(int t);
+extern bool sim_gnss_searching;
 static uint32_t sim_clock(void) { return lv_tick_get(); }
 static int s_gnss_t;
 static bool s_gnss_on = true;
@@ -251,6 +252,20 @@ int main(int argc, char **argv)
         CHECK(!d.link, "gnss link times out without data");
     }
     s_gnss_on = true;
+    sim_gnss_searching = true;          /* cold receiver indoors */
+    ui_debug_open_app(gi, 1);
+    run_ms(4500);
+    shot("32_gnss_searching_signal");
+    ui_debug_open_app(gi, 3);
+    run_ms(600);
+    shot("33_gnss_searching_pos");
+    {
+        gnss_data_t d;
+        gnss_get(&d);
+        CHECK(d.time_age_ms > 3000 && !strcmp(d.last_rmc, "$GPRMC,,V,,,,,,,,,,N*53"), "searching receiver: no fresh time, raw RMC kept");
+    }
+    sim_gnss_searching = false;
+    run_ms(2500);
     ui_debug_open_app(-1, 0);
 
     printf("[drones]\n");

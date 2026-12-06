@@ -1,6 +1,7 @@
 /* Synthetic NEO-6M: 1 Hz NMEA (GGA/RMC/GSA/GSV/PUBX) for a rider moving
  * north-east at ~24 km/h around Warsaw. Drives the real parser. */
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include "gnss.h"
 
@@ -26,8 +27,18 @@ static void ddmm(double v, int lon, char *out, size_t n)
     snprintf(out, n, lon ? "%03d%08.5f" : "%02d%08.5f", d, (a - d) * 60);
 }
 
+bool sim_gnss_searching;   /* receiver sees weak satellites, no time yet */
+
 void sim_gnss_second(int t)
 {
+    if (sim_gnss_searching) {
+        send("GPRMC,,V,,,,,,,,,,N");
+        send("GPGGA,,,,,,0,00,99.99,,,,,,");
+        send("GPGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99");
+        send("PUBX,00,,,,,,0.0,NF,5303302,3750001,0.000,0.00,0.000,,99.99,99.99,99.99,0,0,0");
+        send(t & 1 ? "GPGSV,1,1,03,05,,,21,13,,,,24,,,17" : "GPGSV,1,1,03,05,,,,13,,,19,24,,,");
+        return;
+    }
     double lat = 52.2297 + t * 0.000047, lon = 21.0122 + t * 0.000068;   /* ~6.7 m/s */
     char la[16], lo[16], b[128];
     ddmm(lat, 0, la, sizeof la);
