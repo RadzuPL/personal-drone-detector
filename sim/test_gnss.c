@@ -93,6 +93,7 @@ int main(void)
     feed("GPRMC,101532.00,V,,,,,,,,991326,,,N");   /* impossible date ignored */
     gnss_get(&d);
     T(d.year == 2026 && d.mon == 12 && d.day == 5);
+    T(!strncmp(d.last_rmc, "$GPRMC,101532.00,V", 18));
 
     char loc[8];
     gnss_maidenhead(52.2297, 21.0122, loc);   /* Warsaw */

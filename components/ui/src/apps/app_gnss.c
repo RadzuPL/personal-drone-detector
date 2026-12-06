@@ -135,7 +135,7 @@ static void sky_update(void)
 
 #define BAR_H   150
 #define BAR_MAX 12
-static struct { lv_obj_t *root, *bars, *dop, *stat, *nolink; } Q;
+static struct { lv_obj_t *root, *bars, *dop, *stat, *raw, *nolink; } Q;
 
 static void sig_build(lv_obj_t *p)
 {
@@ -168,6 +168,11 @@ static void sig_build(lv_obj_t *p)
     lv_obj_set_pos(Q.dop, 8, 24 + BAR_H + 18);
     Q.stat = ui_label(p, &ui_st_mono_dim, "");
     lv_obj_set_pos(Q.stat, 8, 24 + BAR_H + 32);
+    /* raw last RMC: shows whether the receiver sends a time at all */
+    Q.raw = ui_label(p, &ui_st_mono_dim, "");
+    lv_label_set_long_mode(Q.raw, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(Q.raw, 224);
+    lv_obj_set_pos(Q.raw, 8, 24 + BAR_H + 56);
     Q.nolink = nolink_banner(p);
 }
 
@@ -200,9 +205,17 @@ static void sig_update(void)
         ui_label_printf(l, "%02u", s[i].prn % 100);
         lv_obj_set_pos(l, x - 1, BAR_H + 4);
     }
-    ui_label_printf(Q.dop, "P %.1f  H %.1f  V %.1f  %s", (double)G.pdop, (double)G.hdop,
+    ui_label_printf(Q.dop, "P %.1f H %.1f V %.1f %s", (double)G.pdop, (double)G.hdop,
                           (double)G.vdop, fix_name());
-    ui_label_printf(Q.stat, "NMEA %lu  ERR %lu", (unsigned long)G.sentences, (unsigned long)G.errors);
+    int trk = 0, best = 0;
+    for (int i = 0; i < G.sat_count; i++)
+        if (G.sats[i].snr > 0) { trk++; if (G.sats[i].snr > best) best = G.sats[i].snr; }
+    char tm[24] = "WAIT SAT DATA";
+    if (G.time_valid && G.time_age_ms < 3000)
+        snprintf(tm, sizeof tm, "%02u:%02u:%02u%s", G.hh, G.mm, G.ss, G.date_valid ? "" : " NO DATE");
+    ui_label_printf(Q.stat, "NMEA %lu  ERR %lu  TRK %d/%u\nMAX %d DB  TIME %s", (unsigned long)G.sentences,
+                    (unsigned long)G.errors, trk, (unsigned)G.sats_view, best, tm);
+    lv_label_set_text(Q.raw, G.last_rmc[0] ? G.last_rmc : "NO RMC YET");
     if (G.link) lv_obj_add_flag(Q.nolink, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_clear_flag(Q.nolink, LV_OBJ_FLAG_HIDDEN);
 }
@@ -303,18 +316,26 @@ static void pos_update(void)
         strcpy(la, "---");
         strcpy(lo, "---");
     }
+    char utc[32] = "-- NO TIME FROM RX";
+    char alt[20] = "---";
+    if (ok && G.fix >= 3) snprintf(alt, sizeof alt, "%.1f M MSL", (double)G.alt_m);
+    bool tfresh = G.time_valid && G.time_age_ms < 3000;
+    if (tfresh && G.date_valid)
+        snprintf(utc, sizeof utc, "%02u:%02u:%02u %02u.%02u.%04u", G.hh, G.mm, G.ss, G.day, G.mon, G.year);
+    else if (tfresh)
+        snprintf(utc, sizeof utc, "%02u:%02u:%02u NO DATE", G.hh, G.mm, G.ss);
     if (G.hacc_m >= 0) snprintf(acc, sizeof acc, "%.1f / %.1f M", (double)G.hacc_m, (double)G.vacc_m);
     else snprintf(acc, sizeof acc, "~%.0f M (HDOP)", (double)(G.hdop > 0 ? G.hdop * 2.5f : 0));
     ui_label_printf(P.txt,
         "LAT  %11.6f\n     %s\n"
         "LON  %11.6f\n     %s\n"
-        "ALT  %.1f M MSL\n"
+        "ALT  %s\n"
         "ACC  %s\n"
         "GRID %s\n"
-        "UTC  %02u:%02u:%02u %02u.%02u.%04u\n"
+        "UTC  %s\n"
         "FIX  %s  Q%u  SAT %u/%u",
-        ok ? G.lat : 0.0, la, ok ? G.lon : 0.0, lo, (double)G.alt_m, acc, loc,
-        G.hh, G.mm, G.ss, G.day, G.mon, G.year, fix_name(), G.quality, G.sats_used, G.sats_view);
+        ok ? G.lat : 0.0, la, ok ? G.lon : 0.0, lo, alt, acc, loc,
+        utc, fix_name(), G.quality, G.sats_used, G.sats_view);
 }
 
 /* --------------------------------------------------------------- app */
