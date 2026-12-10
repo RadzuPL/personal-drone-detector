@@ -1,5 +1,5 @@
 /*
- * I2S output to the on-board DAC. Untested on hardware so far.
+ * I2S output to the on-board PCM5101 DAC.
  * A small task owns the channel: it is enabled only while a sound plays,
  * so the DAC sits idle (no hiss, less current) the rest of the time.
  */

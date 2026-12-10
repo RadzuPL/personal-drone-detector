@@ -4,7 +4,7 @@
  * ===================================================================
  *  Vendor: CYBERPOL SYSTEMS (fictional). Logo source: assets/brand/cyberpol.dxf,
  *  regenerate images with tools/logo_dxf2assets.py.
- *  Product / OS names below are proposals — change freely here; nothing
+ *  All vendor, product and OS names are defined here; nothing
  *  else in the UI hardcodes a vendor or product name.
  */
 #pragma once
@@ -12,10 +12,12 @@
 
 #define BRAND_VENDOR        "CYBERPOL SYSTEMS"
 #define BRAND_VENDOR_SHORT  "CPL"
-#define BRAND_PRODUCT       "DD-1 SKYWATCH"         /* proposal */
-#define BRAND_TAGLINE       "AERIAL RECON UNIT"     /* proposal */
-#define BRAND_OS_NAME       "CPL//OS"               /* proposal */
+#define BRAND_PRODUCT       "DD-1 SKYWATCH"
+#define BRAND_TAGLINE       "AERIAL RECON UNIT"
+#define BRAND_OS_NAME       "CPL//OS"
 #define BRAND_COPYRIGHT     "(C) 2077 " BRAND_VENDOR
+#define BRAND_REAL_NAME     "Personal Drone Detector"
+#define BRAND_RELEASES_URL  "https://github.com/RadzuPL/personal-drone-detector/releases"
 
 /* Alpha-only logo bitmaps (tinted with the theme colour at draw time). */
 LV_IMG_DECLARE(img_cyberpol_emblem_96);

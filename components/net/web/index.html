@@ -20,6 +20,9 @@ button:hover{background:var(--pri);color:var(--bg)}
 #msg{color:var(--sec);min-height:1.4em;margin-top:8px}
 progress{width:100%;margin-top:8px;accent-color:var(--sec)}
 small{color:var(--dim)}
+footer{margin:28px 0 8px;text-align:center;font-size:12px;letter-spacing:2px}
+footer a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--dim)}
+footer a:hover{color:var(--pri);border-color:var(--pri)}
 </style></head><body><main>
 <h1>CYBERPOL SYSTEMS <span>// DD-1 SKYWATCH</span></h1>
 <h2>STATUS</h2><section><div id="st">loading...</div></section>
@@ -45,6 +48,7 @@ small{color:var(--dim)}
 <input id="fw" type="file" accept=".bin">
 <button onclick="ota()">UPLOAD + REBOOT</button><progress id="pg" value="0" max="100" hidden></progress></section>
 <div id="msg"></div>
+<footer><a href="https://github.com/RadzuPL/personal-drone-detector/releases" target="_blank" rel="noopener">Personal Drone Detector</a></footer>
 </main><script>
 const $=id=>document.getElementById(id);const MODES=["OFF","CLIENT","HOTSPOT"];
 function msg(t){$("msg").textContent=t}

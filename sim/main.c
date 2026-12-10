@@ -435,6 +435,13 @@ int main(int argc, char **argv)
     ui_debug_open_app(ui_app_count() - 1, 2);   /* settings: about */
     run_ms(400);
     shot("11_settings_about");
+    tap(120, 200);                     /* anywhere on the page: releases QR */
+    run_ms(300);
+    shot("12_settings_about_qr");
+    CHECK(shell_in_app(), "about tap keeps the app open");
+    tap(120, 200);
+    run_ms(300);
+    shot("13_settings_about_back");
 
     printf("[themes]\n");
     for (int t = 0; t < 5; t++) {

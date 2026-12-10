@@ -1,10 +1,16 @@
 name: build
 
+# Runs on pull requests only: main is built by release.yml on every merge,
+# so a second build there would only repeat the PR result. Documentation-only
+# changes skip CI, and a new push to a PR cancels its older run.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'assets/**', 'LICENSE']
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   firmware:
