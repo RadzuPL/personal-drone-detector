@@ -1,8 +1,8 @@
 /*
  * QMI8658 reader (accelerometer only, 4 g, ~117 Hz ODR, polled at 50 Hz).
- * Untested on hardware: check the axis mapping below first. Lay the board
- * flat, screen up: the LEVEL page must show ~0/0. Lift the right edge:
- * roll must go negative (bubble moves right, to the high side).
+ * Axis convention check: board flat, screen up, the LEVEL page shows ~0/0;
+ * lift the right edge and roll goes negative (bubble moves right, to the
+ * high side). Mapping verified on the Waveshare 2.8 (v0.1.12).
  */
 #include "driver/i2c.h"
 #include "esp_log.h"

@@ -1,4 +1,4 @@
-/* PCF85063 (I2C 0x51) on the sensor bus. Untested on hardware. */
+/* PCF85063 (I2C 0x51) on the sensor bus. */
 #include "driver/i2c.h"
 #include "esp_log.h"
 #include "clock.h"

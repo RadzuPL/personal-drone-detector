@@ -3,9 +3,11 @@ name: release
 # Every merge to main = new release with the patch number bumped
 # (v0.1.0 first, then v0.1.1, v0.1.2, ...). Bump minor/major by pushing a
 # tag like v0.2.0 by hand; the next merge continues from it.
+# Documentation-only merges do not change the firmware and make no release.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'assets/**', 'LICENSE']
   workflow_dispatch:
 
 permissions:

@@ -209,12 +209,48 @@ static void build_radio(lv_obj_t *p)
 }
 
 /* ---- ABOUT ------------------------------------------------------------ */
+/* Tap anywhere on the page: swap the info for a QR code to the firmware
+ * releases, tap again to come back. */
+static lv_obj_t *s_about_info, *s_about_qr;
+
+static void about_del(lv_event_t *e) { s_about_info = s_about_qr = NULL; }
+
+static void about_tap(lv_event_t *e)
+{
+    if (!s_about_info || !s_about_qr) return;
+    bool qr = lv_obj_has_flag(s_about_qr, LV_OBJ_FLAG_HIDDEN);
+    if (qr) {
+        lv_obj_add_flag(s_about_info, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(s_about_qr, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(s_about_qr, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(s_about_info, LV_OBJ_FLAG_HIDDEN);
+    }
+    ui_sfx(SND_CLICK);
+}
+
+static lv_obj_t *about_column(lv_obj_t *p)
+{
+    lv_obj_t *c = ui_box(p);
+    lv_obj_set_size(c, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(c, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_row(c, 6, 0);
+    lv_obj_add_flag(c, LV_OBJ_FLAG_EVENT_BUBBLE);
+    return c;
+}
+
 static void build_about(lv_obj_t *p)
 {
     lv_obj_set_flex_align(p, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    brand_wordmark_create(p);
-    ui_label(p, &ui_st_mono_sec, BRAND_PRODUCT);
-    lv_obj_t *info = ui_label(p, &ui_st_mono, NULL);
+    lv_obj_add_flag(p, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(p, about_tap, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(p, about_del, LV_EVENT_DELETE, NULL);
+
+    s_about_info = about_column(p);
+    brand_wordmark_create(s_about_info);
+    ui_label(s_about_info, &ui_st_mono_sec, BRAND_PRODUCT);
+    lv_obj_t *info = ui_label(s_about_info, &ui_st_mono, NULL);
     lv_label_set_text_fmt(info,
                           "FIRMWARE   %s\n"
                           "OS         " BRAND_OS_NAME "\n"
@@ -223,7 +259,25 @@ static void build_about(lv_obj_t *p)
                           "THEME      %s",
                           ui_version(), ui_theme_name(ui_theme_index()));
     lv_obj_set_style_text_line_space(info, 3, 0);
-    ui_label(p, &ui_st_mono_dim, BRAND_COPYRIGHT);
+    ui_label(s_about_info, &ui_st_mono_dim, BRAND_COPYRIGHT);
+    ui_label(s_about_info, &ui_st_mono_dim, "TAP: FIRMWARE UPDATES QR");
+
+    s_about_qr = about_column(p);
+    ui_label(s_about_qr, &ui_st_mono_sec, "FIRMWARE RELEASES");
+    lv_obj_t *box = ui_box(s_about_qr);
+    lv_obj_set_size(box, 156, 156);
+    lv_obj_set_style_bg_color(box, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
+    lv_obj_add_flag(box, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_t *qr = lv_qrcode_create(box, 140, lv_color_black(), lv_color_white());
+    lv_qrcode_update(qr, BRAND_RELEASES_URL, (uint32_t)strlen(BRAND_RELEASES_URL));
+    lv_obj_add_flag(qr, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_center(qr);
+    lv_obj_t *u = ui_label(s_about_qr, &ui_st_dim, "github.com/RadzuPL/\npersonal-drone-detector/releases");
+    lv_obj_set_style_text_font(u, UI_FONT_SMALL, 0);
+    lv_obj_set_style_text_align(u, LV_TEXT_ALIGN_CENTER, 0);
+    ui_label(s_about_qr, &ui_st_mono_dim, "TAP: BACK");
+    lv_obj_add_flag(s_about_qr, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void build(lv_obj_t *p, uint8_t i)

@@ -1,5 +1,5 @@
 /*
- * Wi-Fi client / hotspot. Untested on hardware so far.
+ * Wi-Fi client / hotspot.
  *
  * NVS namespace "net": sta_ssid, sta_pass, ap_pass. The hotspot password is
  * generated on first use and shown on the device (SETUP > RADIO, with a join QR).
